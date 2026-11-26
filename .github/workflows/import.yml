@@ -1,0 +1,27 @@
+name: Import verified project media
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore project files and verify original commits
+        run: |
+          set -eu
+          mkdir -p media/v5
+          awk '{print $2}' bootstrap/media.sha256 | xargs -P 8 -I{} curl -fsSL --retry 3 --max-time 90 'https://s2mem-research.alisamu87.chatgpt.site/{}' -o '{}'
+          sha256sum -c bootstrap/media.sha256
+          cp -r bootstrap "$RUNNER_TEMP/import"
+          cp film-recovery.js "$RUNNER_TEMP/current.js"
+          rm -r bootstrap .github
+          cp "$RUNNER_TEMP/import/parent.js" film-recovery.js
+          git add -A
+          test "$(git write-tree)" = "$(awk 'NR==1{print $2}' "$RUNNER_TEMP/import/parent.commit")"
+          git hash-object -t commit -w "$RUNNER_TEMP/import/parent.commit"
+          cp "$RUNNER_TEMP/current.js" film-recovery.js
+          git add film-recovery.js
+          test "$(git write-tree)" = "$(awk 'NR==1{print $2}' "$RUNNER_TEMP/import/head.commit")"
+          head=$(git hash-object -t commit -w "$RUNNER_TEMP/import/head.commit")
+          git push origin "$head:refs/heads/main"
