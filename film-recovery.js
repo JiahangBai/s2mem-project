@@ -2,13 +2,12 @@
 // even when the static host responds to a range request with the entire MP4.
 (() => {
   const video = document.getElementById('hero-preview');
-  const source = video.currentSrc || video.src;
   let recovering = false;
   async function recover() {
     if (recovering || video.readyState >= 3) return;
     recovering = true;
     try {
-      const response = await fetch(source);
+      const response = await fetch(video.currentSrc || video.querySelector('source:last-of-type').src);
       if (!response.ok) throw new Error('Film unavailable');
       const blob = await response.blob();
       if (video.readyState >= 3) return;

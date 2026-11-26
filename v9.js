@@ -16,7 +16,7 @@
  const seen=new Set();new IntersectionObserver(es=>{if(es[0].isIntersecting&&!seen.has(benchmark)){seen.add(benchmark);animateBars()}},{threshold:.15}).observe(document.querySelector('#all-benchmark-boards'));
  document.querySelectorAll('[data-leaderboard]').forEach(b=>b.onclick=()=>{benchmark=b.dataset.leaderboard;draw()});
  document.querySelectorAll('[data-benchmark-jump]').forEach(b=>b.onclick=()=>{benchmark=b.dataset.benchmarkJump;draw()});
- fetch('results-v5.json?v=11.1').then(r=>r.json()).then(r=>{data=r;draw()});
+ fetch('results-v5.json').then(r=>r.json()).then(r=>{data=r;draw()});
  const gallery=document.querySelector('#gallery-panel'),screen=document.querySelector('.recording-screen'),player=document.querySelector('#recording-player'),speed=document.querySelector('#playback-speed');
  screen.dataset.framing='workspace';
  document.querySelectorAll('[data-framing]').forEach(b=>b.onclick=()=>{screen.dataset.framing=b.dataset.framing;document.querySelectorAll('[data-framing]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
