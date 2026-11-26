@@ -23,5 +23,4 @@
     } catch { recovering = false; }
   }
   video.addEventListener('error', recover);
-  setTimeout(recover, 12000);
 })();
