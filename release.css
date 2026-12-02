@@ -13,3 +13,49 @@
 .film-status button { margin-inline: 7px; border: 1px solid currentColor; border-radius: 6px; background: transparent; color: inherit; padding: 3px 8px; font: inherit; cursor: pointer; }
 .film-status a { color: inherit; }
 [data-theme="dark"] .film-status { background: #202d29; color: #d7e8df; }
+
+/* Only expanded playback changes layout; the inline two-column page is unchanged. */
+.hero-cinema:fullscreen {
+  width: 100vw; height: 100dvh; max-width: none; margin: 0;
+  border: 0; border-radius: 0; display: flex; flex-direction: column;
+}
+.hero-cinema:-webkit-full-screen {
+  width: 100vw; height: 100dvh; max-width: none; margin: 0;
+  border: 0; border-radius: 0; display: flex; flex-direction: column;
+}
+.hero-cinema:fullscreen .hero-video-wrap {
+  flex: 1; min-height: 0; aspect-ratio: auto;
+}
+.hero-cinema:-webkit-full-screen .hero-video-wrap {
+  flex: 1; min-height: 0; aspect-ratio: auto;
+}
+.hero-cinema:fullscreen .hero-video-wrap video {
+  width: 100%; height: 100%; object-fit: contain;
+}
+.hero-cinema:-webkit-full-screen .hero-video-wrap video {
+  width: 100%; height: 100%; object-fit: contain;
+}
+#film-dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
+#film-dialog #film-modal-slot { display: flex; flex: 1; min-height: 0; }
+#film-dialog #film-modal-slot > .hero-cinema {
+  width: 100%; min-height: 0; margin: 0; flex: 1;
+  display: flex; flex-direction: column; border: 0; border-radius: 0;
+}
+#film-dialog .hero-video-wrap { flex: 1; min-height: 0; aspect-ratio: auto; }
+#film-dialog .hero-video-wrap video { width: 100%; height: 100%; object-fit: contain; }
+/* Bound the media box independently of the video's intrinsic dimensions. */
+.hero-cinema:fullscreen, .hero-cinema:-webkit-full-screen { overflow: hidden; padding: 0; }
+.hero-cinema:fullscreen .hero-video-wrap,
+.hero-cinema:-webkit-full-screen .hero-video-wrap,
+#film-dialog .hero-video-wrap { position: relative; display: block; min-width: 0; width: 100%; }
+.hero-cinema:fullscreen .hero-video-wrap video,
+.hero-cinema:-webkit-full-screen .hero-video-wrap video,
+#film-dialog .hero-video-wrap video { position: absolute; inset: 0; min-width: 0; min-height: 0; max-width: 100%; max-height: 100%; aspect-ratio: auto; }
+.hero-cinema:fullscreen .cinema-top, .hero-cinema:fullscreen .inline-chapters,
+.hero-cinema:-webkit-full-screen .cinema-top, .hero-cinema:-webkit-full-screen .inline-chapters { flex: none; }
+@media (max-height:500px) and (orientation:landscape) {
+  .hero-cinema:fullscreen .inline-chapters, .hero-cinema:-webkit-full-screen .inline-chapters,
+  #film-dialog .inline-chapters { display: none; }
+  .hero-cinema:fullscreen .cinema-top, .hero-cinema:-webkit-full-screen .cinema-top,
+  #film-dialog .cinema-top { padding: 4px 12px; }
+}

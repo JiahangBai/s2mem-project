@@ -10,8 +10,7 @@
   }
   chapters.forEach(button => {
     button.addEventListener('click', () => {
-      video.currentTime = Number(button.dataset.inlineTime);
-      video.play().catch(() => {});
+      window.s2memFilm.seek(Number(button.dataset.inlineTime), {play: true});
       updateChapter();
     });
   });
@@ -80,16 +79,15 @@ let mechanismIndex=0,mechanismPhase=0,mechanismPlaying=!reduceMotion,mechanismVi
 function setMechanismPhase(p){mechanismPhase=(p+4)%4;const [title,copy]=mechanismPhases[mechanismIndex][mechanismPhase];$('#mechanism-scene').dataset.phase=mechanismPhase;$('#mechanism-step').textContent=(mechanismPhase+1)+' / 4';const caption=$('#phase-caption');if(caption)caption.innerHTML='<b>'+title+'</b><span>'+copy+'</span>';mechanismStarted=performance.now();$('#mechanism-progress').style.width='0%';}
 function runMechanism(now){cancelAnimationFrame(mechanismFrame);if(mechanismPlaying&&mechanismVisible){const p=Math.min(1,(now-mechanismStarted)/5500);$('#mechanism-progress').style.width=(p*100)+'%';if(p>=1)setMechanismPhase(mechanismPhase+1);mechanismFrame=requestAnimationFrame(runMechanism);}}
 function showMechanism(i){const m=mechanisms[i];$('#mechanism-scene').dataset.active=i;$('#mechanism-tag').textContent=m.tag;$('#mechanism-title').textContent=m.title;$('#mechanism-description').textContent=m.desc;$('#mechanism-facts').innerHTML=m.facts.map(([a,b])=>`<span><b>${a}</b>${b}</span>`).join('');$('#mechanism-animation').innerHTML=m.html+'<div class="phase-caption" id="phase-caption"></div>';mechanismIndex=i;setMechanismPhase(0);const old=$('.claim-note');if(old)old.remove();if(i===1){const note=document.createElement('p');note.className='claim-note';note.textContent='No auxiliary history VQA pairs or subtask text labels. Preserve the pretrained reader; train it to use the right evidence.';$('.mechanism-copy').append(note)}$$('[data-mechanism]').forEach((b,k)=>{b.setAttribute('aria-selected',k===i);b.tabIndex=k===i?0:-1})}$$('[data-mechanism]').forEach(b=>b.onclick=()=>showMechanism(+b.dataset.mechanism));showMechanism(0);
-const filmDialog=$('#film-dialog'),fullFilm=$('#full-film');function openFilm(){filmDialog.showModal();$$('video').forEach(v=>{if(v!==fullFilm)v.pause()});if(!fullFilm.src)fullFilm.src=fullFilm.dataset.src;fullFilm.play().catch(()=>{});}$$('[data-open-film]').forEach(b=>b.onclick=openFilm);filmDialog.querySelector('.dialog-close').onclick=()=>filmDialog.close();filmDialog.addEventListener('close',()=>fullFilm.pause());filmDialog.addEventListener('click',e=>{if(e.target===filmDialog)filmDialog.close()});const imageDialog=$('#image-dialog');$('#expand-architecture').onclick=()=>imageDialog.showModal();imageDialog.querySelector('.dialog-close').onclick=()=>imageDialog.close();imageDialog.onclick=e=>{if(e.target===imageDialog)imageDialog.close()};
+const filmDialog=$('#film-dialog');function openFilm(){window.s2memFilm?.expand();}$$('[data-open-film]').forEach(b=>b.onclick=openFilm);const imageDialog=$('#image-dialog');$('#expand-architecture').onclick=()=>imageDialog.showModal();imageDialog.querySelector('.dialog-close').onclick=()=>imageDialog.close();imageDialog.onclick=e=>{if(e.target===imageDialog)imageDialog.close()};
 const hero=$('#hero-preview'),wall=$('#wall-video');
 
-document.addEventListener('play',e=>{if(!(e.target instanceof HTMLVideoElement)||[hero,wall].includes(e.target))return;if(e.target!==fullFilm)e.target.playbackRate=e.target.id==='recording-player'?+(e.target.dataset.presentationRate||1):(e.target.dataset.bakedSpeed?1:1.8);},true);document.addEventListener('visibilitychange',()=>{if(document.hidden)$$('video').forEach(v=>v.pause())});
+document.addEventListener('play',e=>{if(!(e.target instanceof HTMLVideoElement)||[hero,wall].includes(e.target))return;e.target.playbackRate=e.target.id==='recording-player'?+(e.target.dataset.presentationRate||1):(e.target.dataset.bakedSpeed?1:1.8);},true);document.addEventListener('visibilitychange',()=>{if(document.hidden)$$('video').forEach(v=>v.pause())});
 function addKeyboardTabs(selector,attribute){const tabs=$$(selector);tabs.forEach(b=>b.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();let next=e.key==='Home'?0:e.key==='End'?tabs.length-1:(tabs.indexOf(b)+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;tabs[next].focus();tabs[next].click()}));}addKeyboardTabs('[data-suite]');addKeyboardTabs('[data-mechanism]');addKeyboardTabs('[data-results]');
 if($('.token-field'))$('.token-field').innerHTML=Array.from({length:24},(_,i)=>`<i style="--i:${i}"/>`).join('');
 if('IntersectionObserver'in window){document.body.classList.add('js-ready');const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');observer.unobserve(e.target)}}),{threshold:.08});$$('.reveal').forEach(el=>observer.observe(el));}
 let scrollQueued=false;window.addEventListener('scroll',()=>{if(scrollQueued)return;scrollQueued=true;requestAnimationFrame(()=>{const max=document.documentElement.scrollHeight-innerHeight;document.documentElement.style.setProperty('--scroll',max?100*scrollY/max+'%':'0%');scrollQueued=false})},{passive:true});
 Promise.all([fetch('gallery-v5.json?v=button-review-1').then(r=>r.json()),fetch('simulation-v5.json').then(r=>r.ok?r.json():[]),fetch('results-v5.json').then(r=>r.json())]).then(([g,s,r])=>{gallery=g.sort((a,b)=>a.task===b.task&&a.task==='Press Button X Times · OOD'?parseInt(a.label)-parseInt(b.label):0);simulations=s;results=r;chooseSuite('robotwin');renderResults();if(!applyRecordingLink())applySuiteLink()}).catch(()=>{$('#recording-title').textContent='The recording library could not load.';$('#recording-setting').textContent='Please reload the page.'});
-fetch('film-chapters.json?v=cadence-1').then(r=>r.ok?r.json():[]).then(chapters=>{$('#film-chapters').innerHTML=chapters.map(c=>`<button data-film-time="${c.seconds}">${escapeHTML(c.title)}</button>`).join('');$$('[data-film-time]').forEach(b=>b.onclick=()=>{fullFilm.currentTime=+b.dataset.filmTime;fullFilm.play().catch(()=>{})})}).catch(()=>{});
 $$('.score-card').forEach((card,i)=>card.addEventListener('click',()=>{currentResult=['robotwin','rmbench','real'][i];renderResults()}));
 if('IntersectionObserver'in window&&!reduceMotion){const numbers=new IntersectionObserver(entries=>entries.forEach(e=>{if(!e.isIntersecting)return;numbers.unobserve(e.target);const value=+e.target.dataset.count,start=performance.now();function tick(now){const progress=Math.min(1,(now-start)/1300);e.target.innerHTML=(value*(1-Math.pow(1-progress,3))).toFixed(1)+'<small>%</small>';if(progress<1)requestAnimationFrame(tick);}requestAnimationFrame(tick)}),{threshold:.7});$$('[data-count]').forEach(e=>numbers.observe(e));}
 
@@ -159,7 +157,6 @@ function applyRecordingFraming(record) {
 /* v6: visible playback, a continuous problem-to-method story, all benchmark boards. */
 (()=>{
  const players = [
-   [document.querySelector('#hero-preview'), document.querySelector('#hero-toggle'), 'film'],
    [document.querySelector('#wall-video'), document.querySelector('#wall-toggle'), 'montage']
  ];
  const state = new Map();
@@ -406,19 +403,6 @@ function applyRecordingFraming(record) {
     document.querySelector('[data-mechanism="' + link.dataset.methodJump + '"]').click();
   }));
 
-  const fullscreen = document.querySelector('#film-fullscreen');
-  function fullscreenFilm() {
-    const start = hero.currentTime;
-    fullFilm.muted = hero.muted;
-    openFilm();
-    fullFilm.currentTime = start;
-  }
-  fullscreen.addEventListener('click', fullscreenFilm);
-  filmDialog.addEventListener('close', () => {
-    hero.currentTime = fullFilm.currentTime;
-    hero.muted = fullFilm.muted;
-  });
-
   const cards = Array.from(document.querySelectorAll('.dual-card'));
   cards.forEach(card => {
     const button = document.createElement('button');
@@ -538,51 +522,69 @@ function applyRecordingFraming(record) {
 })();
 ;
 (() => {
-  const players = ['hero-preview', 'full-film'].map(id => document.getElementById(id));
-  const source = players[0].querySelector('track').src;
+  const video = document.getElementById('hero-preview');
+  const track = video.querySelector('track');
   const toSeconds = stamp => stamp.split(':').reduce((seconds, value) => seconds * 60 + Number(value), 0);
   let cues = [];
-
-  const update = players.map((video, index) => {
-    const rail = document.createElement('div');
-    rail.className = 'film-caption-rail';
-    rail.setAttribute('aria-label', 'English captions');
-    (index === 0 ? video.parentElement : video).after(rail);
-
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = 'CC';
-    button.className = 'film-caption-toggle';
-    button.setAttribute('aria-label', 'English captions');
-    button.setAttribute('aria-pressed', 'true');
-    (index === 0 ? document.querySelector('#hero-toggle') : document.querySelector('#film-dialog .dialog-close')).before(button);
-
-    let visible = true;
-    function render() {
-      const native = Array.from(video.textTracks).some(track => track.mode === 'showing');
-      const cue = visible && !native && cues.find(({start, end}) => video.currentTime >= start && video.currentTime < end);
-      rail.textContent = cue ? cue.text : '';
+  let visible = true;
+  let nativeFullscreen = false;
+  let useNativeFallback = false;
+  const expectedModes = new WeakMap();
+  const rail = document.createElement('div');
+  rail.className = 'film-caption-rail';
+  rail.setAttribute('aria-label', 'English captions');
+  video.parentElement.after(rail);
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = 'CC';
+  button.className = 'film-caption-toggle';
+  button.setAttribute('aria-label', 'English captions');
+  button.setAttribute('aria-pressed', 'true');
+  document.querySelector('#hero-toggle').before(button);
+  function isNativeFullscreen() {
+    return nativeFullscreen || video.webkitDisplayingFullscreen ||
+      document.fullscreenElement === video || document.webkitFullscreenElement === video;
+  }
+  function render() {
+    const native = Array.from(video.textTracks).some(item => item.mode === 'showing');
+    const cue = visible && !native && !isNativeFullscreen() &&
+      cues.find(({start, end}) => video.currentTime >= start && video.currentTime < end);
+    rail.textContent = cue ? cue.text : '';
+    button.setAttribute('aria-pressed', String(visible));
+  }
+  function syncCaptions() {
+    const native = isNativeFullscreen() || useNativeFallback;
+    for (const item of video.textTracks) {
+      const mode = visible ? (native ? 'showing' : 'hidden') : 'disabled';
+      expectedModes.set(item, mode);
+      if (item.mode !== mode) item.mode = mode;
     }
-    button.addEventListener('click', () => {
-      visible = !visible;
-      button.setAttribute('aria-pressed', String(visible));
-      render();
-    });
-    for (const event of ['timeupdate', 'seeking', 'seeked']) video.addEventListener(event, render);
-    video.textTracks.addEventListener('change', render);
-    return render;
+    render();
+  }
+  button.addEventListener('click', () => { visible = !visible; syncCaptions(); });
+  for (const event of ['timeupdate', 'seeking', 'seeked']) video.addEventListener(event, render);
+  for (const event of ['loadedmetadata', 'filmviewchange']) video.addEventListener(event, syncCaptions);
+  video.textTracks.addEventListener('change', () => {
+    const tracks = Array.from(video.textTracks);
+    const externalChange = tracks.some(item => expectedModes.has(item) && item.mode !== expectedModes.get(item));
+    if (externalChange && isNativeFullscreen()) {
+      visible = tracks.some(item => item.mode === 'showing');
+      syncCaptions();
+    } else render();
   });
-
-  fetch(source).then(response => {
+  video.textTracks.addEventListener('addtrack', syncCaptions);
+  document.addEventListener('fullscreenchange', syncCaptions);
+  document.addEventListener('webkitfullscreenchange', syncCaptions);
+  video.addEventListener('webkitbeginfullscreen', () => { nativeFullscreen = true; syncCaptions(); });
+  video.addEventListener('webkitendfullscreen', () => { nativeFullscreen = false; syncCaptions(); });
+  fetch(track.src).then(response => {
     if (!response.ok) throw new Error('Caption track unavailable');
     return response.text();
   }).then(text => {
     cues = Array.from(text.matchAll(/^(\d{2}:\d{2}:\d{2}\.\d{3}) --> (\d{2}:\d{2}:\d{2}\.\d{3})[^\n]*\n([^\n]+)/gm),
       ([, start, end, line]) => ({ start: toSeconds(start), end: toSeconds(end), text: line }));
-    update.forEach(render => render());
-  }).catch(() => {
-    for (const video of players) video.textTracks[0].mode = 'showing';
-  });
+    syncCaptions();
+  }).catch(() => { useNativeFallback = true; syncCaptions(); });
 })();
 ;
 // Keep native streaming: never fetch an entire second copy of the film on error.
@@ -593,7 +595,6 @@ function applyRecordingFraming(record) {
   const retry = document.getElementById('film-retry');
   if (!video || !status || !message || !retry) return;
   let waiting;
-  let resumeAt = 0;
   let firstFrameRecorded = false;
   function clearStatus() {
     clearTimeout(waiting);
@@ -608,7 +609,8 @@ function applyRecordingFraming(record) {
   function noteWait() {
     clearTimeout(waiting);
     waiting = setTimeout(() => {
-      if (video.readyState < 3 && !video.error)
+      if (video.readyState < 3 && !video.error &&
+          (!video.paused || video.dataset.sourceSwitching === 'true'))
         showStatus('The film is buffering. You can keep waiting or retry.');
     }, 10000);
   }
@@ -619,21 +621,12 @@ function applyRecordingFraming(record) {
   for (const event of ['waiting', 'stalled', 'loadstart']) video.addEventListener(event, noteWait);
   video.addEventListener('playing', clearStatus);
   video.addEventListener('canplay', clearStatus);
-  video.addEventListener('loadedmetadata', () => {
-    if (resumeAt > 0 && Number.isFinite(video.duration)) {
-      video.currentTime = Math.min(resumeAt, Math.max(0, video.duration - 0.1));
-      resumeAt = 0;
-    }
-  });
   retry.addEventListener('click', () => {
-    resumeAt = Number.isFinite(video.currentTime) ? video.currentTime : 0;
     retry.disabled = true;
     message.textContent = 'Reloading the film…';
-    video.load();
-    video.play().catch(() => {
-      retry.disabled = false;
-      if (!video.error) showStatus('Press play in the video to continue.');
-    });
+    const reload = window.s2memFilm?.retry();
+    if (reload) reload.finally(() => { retry.disabled = false; });
+    else { retry.disabled = false; showStatus('Please reload the page to retry the film.'); }
   });
   function recordFirstFrame() {
     if (firstFrameRecorded) return;

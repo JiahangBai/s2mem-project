@@ -6,7 +6,6 @@
   const retry = document.getElementById('film-retry');
   if (!video || !status || !message || !retry) return;
   let waiting;
-  let resumeAt = 0;
   let firstFrameRecorded = false;
   function clearStatus() {
     clearTimeout(waiting);
@@ -21,7 +20,8 @@
   function noteWait() {
     clearTimeout(waiting);
     waiting = setTimeout(() => {
-      if (video.readyState < 3 && !video.error)
+      if (video.readyState < 3 && !video.error &&
+          (!video.paused || video.dataset.sourceSwitching === 'true'))
         showStatus('The film is buffering. You can keep waiting or retry.');
     }, 10000);
   }
@@ -32,21 +32,12 @@
   for (const event of ['waiting', 'stalled', 'loadstart']) video.addEventListener(event, noteWait);
   video.addEventListener('playing', clearStatus);
   video.addEventListener('canplay', clearStatus);
-  video.addEventListener('loadedmetadata', () => {
-    if (resumeAt > 0 && Number.isFinite(video.duration)) {
-      video.currentTime = Math.min(resumeAt, Math.max(0, video.duration - 0.1));
-      resumeAt = 0;
-    }
-  });
   retry.addEventListener('click', () => {
-    resumeAt = Number.isFinite(video.currentTime) ? video.currentTime : 0;
     retry.disabled = true;
     message.textContent = 'Reloading the film…';
-    video.load();
-    video.play().catch(() => {
-      retry.disabled = false;
-      if (!video.error) showStatus('Press play in the video to continue.');
-    });
+    const reload = window.s2memFilm?.retry();
+    if (reload) reload.finally(() => { retry.disabled = false; });
+    else { retry.disabled = false; showStatus('Please reload the page to retry the film.'); }
   });
   function recordFirstFrame() {
     if (firstFrameRecorded) return;
