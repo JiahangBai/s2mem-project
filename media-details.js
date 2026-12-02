@@ -23,7 +23,7 @@
     if (strip) {
       strip.className = 'source-speed-strip';
       strip.hidden = true;
-      strip.setAttribute('aria-label', 'Recording speed relative to real time');
+      strip.setAttribute('aria-label', 'Playback speed relative to the source recording');
       wrapper.before(strip);
     }
     const regions = hero ? ['left', 'right', 'full'] : ['full'];
