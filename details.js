@@ -1,4 +1,24 @@
 // Small reading and sharing tools; the paper figures and page composition stay intact.
+// Older cached pages used data-deferred-image without an image loader.
+(() => {
+  const firstSource = 'assets/figure1a-20261203.png';
+  const isOldFirstSource = source => /(?:^|\/)figure1a\.webp(?:[?#].*)?$/.test(source || '');
+  document.querySelectorAll('img[data-deferred-image]').forEach(image => {
+    if (!image.getAttribute('src')) {
+      const source = image.dataset.deferredImage;
+      if (source) image.src = isOldFirstSource(source) ? firstSource : source;
+    }
+    if (image.getAttribute('src')) image.removeAttribute('data-deferred-image');
+  });
+  const first = document.querySelector('.first-picks img');
+  if (first) {
+    if (isOldFirstSource(first.getAttribute('src'))) first.src = firstSource;
+    first.loading = 'eager';
+    const link = first.closest('a');
+    if (link && isOldFirstSource(link.getAttribute('href'))) link.href = firstSource;
+  }
+})();
+
 (() => {
   const video = document.getElementById('hero-preview');
   const chapters = [...document.querySelectorAll('[data-inline-time]')];
@@ -41,41 +61,107 @@
     window.s2memFilm?.seek(Number(rawTime), {play: false});
   }
   updatePosition();
+})();
 
+(() => {
   const dialog = document.getElementById('image-dialog');
   const image = dialog.querySelector('img');
   const viewport = dialog.querySelector('.figure-viewport');
   const title = document.getElementById('figure-title');
   const size = document.getElementById('figure-size');
   const original = document.getElementById('figure-original');
+  const feedback = document.createElement('div');
+  feedback.className = 'figure-load-status';
+  feedback.hidden = true;
+  const message = document.createElement('span');
+  message.setAttribute('role', 'status');
+  const retry = document.createElement('button');
+  retry.type = 'button';
+  retry.className = 'text-button';
+  retry.textContent = 'Try again';
+  retry.hidden = true;
+  feedback.append(message, retry);
+  viewport.before(feedback);
+  let currentFigure;
+  let loadGeneration = 0;
+  let cleanLoad = () => {};
   function fit() {
     viewport.dataset.zoom = 'fit';
     viewport.scrollTo(0, 0);
     size.textContent = 'Zoom 100%';
     size.setAttribute('aria-pressed', 'false');
   }
-  function openFigure(source, alt, name, width) {
-    image.src = source; image.alt = alt;
+  function loadFigure(source) {
+    cleanLoad();
+    const generation = ++loadGeneration;
+    const expectedSource = new URL(source, document.baseURI).href;
+    image.loading = 'eager';
+    viewport.setAttribute('aria-busy', 'true');
+    message.textContent = 'Loading figure…';
+    retry.hidden = true;
+    feedback.hidden = false;
+    function loaded() {
+      if (generation !== loadGeneration || !image.complete || !image.naturalWidth || (image.currentSrc || image.src) !== expectedSource) return;
+      image.width = image.naturalWidth;
+      image.height = image.naturalHeight;
+      viewport.style.setProperty('--figure-width', image.naturalWidth + 'px');
+      viewport.setAttribute('aria-busy', 'false');
+      feedback.hidden = true;
+    }
+    function failed() {
+      if (generation !== loadGeneration || image.src !== expectedSource || !image.complete || image.naturalWidth) return;
+      viewport.setAttribute('aria-busy', 'false');
+      message.textContent = 'This figure could not load. Try again or open the original.';
+      retry.hidden = false;
+      feedback.hidden = false;
+    }
+    image.addEventListener('load', loaded);
+    image.addEventListener('error', failed);
+    cleanLoad = () => {
+      image.removeEventListener('load', loaded);
+      image.removeEventListener('error', failed);
+    };
+    image.src = source;
+    if (image.complete) {
+      if (image.naturalWidth) loaded();
+      else failed();
+    }
+  }
+  function openFigure(source, alt, name, width, height) {
+    currentFigure = {source};
+    image.alt = alt;
     image.removeAttribute('srcset');
-    image.removeAttribute('height'); image.removeAttribute('width');
+    if (width > 0 && height > 0) {
+      image.width = width;
+      image.height = height;
+    } else {
+      image.removeAttribute('height');
+      image.removeAttribute('width');
+    }
     viewport.style.setProperty('--figure-width', (width || 1400) + 'px');
     original.href = source; title.textContent = name;
     fit();
     if (!dialog.open) dialog.showModal();
+    loadFigure(source);
   }
-  image.addEventListener('load', () => viewport.style.setProperty('--figure-width', image.naturalWidth + 'px'));
+  retry.addEventListener('click', () => {
+    if (!currentFigure) return;
+    const source = new URL(currentFigure.source, document.baseURI);
+    source.searchParams.set('retry', String(Date.now()));
+    loadFigure(source.href);
+  });
   document.getElementById('expand-architecture').onclick = () => openFigure(
-    'assets/method-architecture-hd.webp', 'Full S²Mem architecture', 'S²Mem architecture', 3400);
+    'assets/method-architecture-hd.webp', 'Full S²Mem architecture', 'S²Mem architecture', 3400, 1986);
   document.querySelector('.first-picks a').addEventListener('click', event => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     const target = event.currentTarget.querySelector('img');
-    openFigure(event.currentTarget.href, target.alt, 'Same view, different first picks', 2400);
+    openFigure(event.currentTarget.href, target.alt, 'Same view, different first picks', 2400, 555);
   });
   document.querySelectorAll('[data-open-figure]').forEach(button => {
     button.addEventListener('click', () => {
       const target = document.querySelector(button.dataset.openFigure);
-      openFigure(target.currentSrc || target.src, target.alt, button.dataset.figureTitle, target.naturalWidth || Number(target.width));
+      openFigure(target.currentSrc || target.src, target.alt, button.dataset.figureTitle, target.naturalWidth || Number(target.width), target.naturalHeight || Number(target.height));
     });
   });
   size.addEventListener('click', () => {
@@ -86,8 +172,16 @@
       viewport.focus({preventScroll: true});
     }
   });
-  dialog.addEventListener('close', fit);
+  dialog.addEventListener('close', () => {
+    loadGeneration++;
+    cleanLoad();
+    feedback.hidden = true;
+    viewport.setAttribute('aria-busy', 'false');
+    fit();
+  });
+})();
 
+(() => {
   const scroller = document.querySelector('.table-scroll');
   const hint = document.querySelector('.table-scroll-hint');
   function updateTableHint() {

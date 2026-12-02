@@ -56,37 +56,14 @@ function recordingURL(record) {
   const version = record.task.includes('Button') ? 'button-review-1' : fullViewTasks.has(record.task) && record.source_type === 'paced-demonstration' ? 'event-review-3' : '11.1';
   return record.video + '?v=' + version;
 }
-function playbackDescription(record) {
-  return record?.source_type === 'paced-demonstration'
-    ? 'Playback rate of an edited recording with viewing pauses; not real-time robot speed.'
-    : 'Playback rate of this video file; not a measurement of real-time robot speed.';
-}
 function syncRecordingSpeed() {
-  const speed = $('#playback-speed');
   const rate = player.playbackRate;
-  if (!speed || !Number.isFinite(rate) || rate <= 0) return;
+  if (!Number.isFinite(rate) || rate <= 0) return;
   player.dataset.presentationRate = String(rate);
   if (player.defaultPlaybackRate !== rate) player.defaultPlaybackRate = rate;
-  speed.querySelectorAll('[data-native-rate]').forEach(option => {
-    if (Number(option.value) !== rate) option.remove();
-  });
-  if (![...speed.options].some(option => Number(option.value) === rate)) {
-    const option = document.createElement('option');
-    option.value = String(rate);
-    option.textContent = rate + '×';
-    option.dataset.nativeRate = 'true';
-    speed.append(option);
-  }
-  speed.value = String(rate);
-  speed.title = playbackDescription(selected);
-  const kind = $('#recording-kind');
-  if (kind) {
-    kind.textContent = 'Playback ' + rate + '×';
-    kind.title = speed.title;
-  }
 }
 function setVideo(video, record, {immediate = false, time = 0, play = !reduceMotion} = {}) {
-  const rate = Number($('#playback-speed')?.value || video.dataset.presentationRate || 1);
+  const rate = Number(video.dataset.presentationRate || video.playbackRate || 1);
   const muted = video.muted;
   const volume = video.volume;
   cancelRecordingLoad();
@@ -182,7 +159,7 @@ function configRecords(){return suiteRecords().filter(r=>r.task===currentTask&&(
 function chooseSuite(suite){currentSuite=suite;document.querySelector('#gallery-panel').dataset.real=suite==='real';$$('[data-suite]').forEach(b=>{const active=b.dataset.suite===suite;b.setAttribute('aria-selected',active);b.tabIndex=active?0:-1});$('#gallery-panel').setAttribute('aria-labelledby','tab-'+suite);const records=suiteRecords();const names=currentSuite==='real'?taskOrder.filter(t=>records.some(r=>r.task===t)):[...new Set(records.map(r=>r.task))];$('#task-strip').innerHTML=names.map(task=>`<button data-task="${escapeHTML(task)}" aria-pressed="false">${escapeHTML(shorts[task]||task)}</button>`).join('');if(names.length&&window.showEpisodeOverview)window.showEpisodeOverview();else if(names.length)chooseTask(names[0]);else{$('#recording-title').textContent='Recordings are being prepared';$('#recording-setting').textContent='Please check back shortly.'} }
 function chooseTask(task, preferredPlatform){window.closeEpisodeOverview?.();currentTask=task;const recs=suiteRecords().filter(r=>r.task===task);const platforms=[...new Set(recs.map(r=>r.platform))];currentPlatform=platforms.includes(preferredPlatform)?preferredPlatform:((platforms.includes('DOS W1'))?'DOS W1':platforms.includes(currentPlatform)?currentPlatform:platforms[0]);$$('[data-task]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.task===task));$('#platform-switch').innerHTML=platforms.length>1?platforms.map(p=>`<button data-platform="${escapeHTML(p)}" aria-pressed="${p===currentPlatform}">${escapeHTML(p)}</button>`).join(''):'';renderConfigs();}
 function renderConfigs(){const recs=configRecords();$('#config-count').textContent=recs.length+(recs.length===1?' recording':' recordings');const isMatrix=currentTask==='Press Button Hard';$('#config-grid').classList.toggle('is-matrix',isMatrix);$('#config-help').textContent=isMatrix?'Left button × middle button · 1–5 presses each':currentTask.includes('OOD')?'Choose a recorded object / instruction setting.':'Choose an instruction and configuration.';$('#config-grid').innerHTML=recs.map((r,i)=>`<button data-config="${i}" aria-pressed="false" title="${escapeHTML(r.label)}">${escapeHTML(isMatrix?r.label.replace('Left ','').replace(' · Middle ',' × '):r.label)}</button>`).join('');if(recs.length)chooseRecord(0);}
-function chooseRecord(index){const recs=configRecords();const r=recs[index];if(!r)return;selected=r;applyRecordingFraming(r);$('#copy-recording').disabled=false;$('#copy-recording-status').textContent='';setVideo(player,r);$('#video-fallback').hidden=true;$$('[data-config]').forEach((b,i)=>b.setAttribute('aria-pressed',i===index));$('#recording-suite').textContent=currentSuite==='real'?'Real-world recording':currentSuite==='rmbench'?'RMBench':'RoboTwin-MeM';$('#recording-platform').textContent=r.platform||'';$('#recording-title').textContent=r.task;$('#recording-setting').textContent=r.label;syncRecordingSpeed();$('#recording-note').textContent=recordingNote(r);$('#config-details').innerHTML=`<b>${escapeHTML(r.platform||'Simulator')}</b>${currentSuite==='real'?'Front camera · RGB':'Full task recording'}`;$('#gallery-summary').textContent=currentSuite==='real'?`${gallery.length} recordings across seven task groups · ${gallery.filter(x=>!x.task.includes('OOD')).length} regular configurations + ${gallery.filter(x=>x.task.includes('OOD')).length} OOD recordings`:`${new Set(suiteRecords().map(r=>r.task)).size} tasks · ${suiteRecords().length} selected recordings`;}
+function chooseRecord(index){const recs=configRecords();const r=recs[index];if(!r)return;selected=r;applyRecordingFraming(r);$('#copy-recording').disabled=false;$('#copy-recording-status').textContent='';setVideo(player,r);$('#video-fallback').hidden=true;$$('[data-config]').forEach((b,i)=>b.setAttribute('aria-pressed',i===index));$('#recording-suite').textContent=currentSuite==='real'?'Real-world recording':currentSuite==='rmbench'?'RMBench':'RoboTwin-MeM';$('#recording-platform').textContent=r.platform||'';$('#recording-title').textContent=r.task;$('#recording-setting').textContent=r.label;syncRecordingSpeed();$('#recording-kind').textContent=r.source_type==='paced-demonstration'?'Demonstration':'Recording';$('#recording-note').textContent=recordingNote(r);$('#config-details').innerHTML=`<b>${escapeHTML(r.platform||'Simulator')}</b>${currentSuite==='real'?'Front camera · RGB':'Full task recording'}`;$('#gallery-summary').textContent=currentSuite==='real'?`${gallery.length} recordings across seven task groups · ${gallery.filter(x=>!x.task.includes('OOD')).length} regular configurations + ${gallery.filter(x=>x.task.includes('OOD')).length} OOD recordings`:`${new Set(suiteRecords().map(r=>r.task)).size} tasks · ${suiteRecords().length} selected recordings`;}
 $$('[data-suite]').forEach(b=>b.onclick=()=>chooseSuite(b.dataset.suite));$('#task-strip').onclick=e=>{const b=e.target.closest('[data-task]');if(b)chooseTask(b.dataset.task)};$('#platform-switch').onclick=e=>{const b=e.target.closest('[data-platform]');if(!b)return;currentPlatform=b.dataset.platform;$$('[data-platform]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderConfigs()};$('#config-grid').onclick=e=>{const b=e.target.closest('[data-config]');if(b)chooseRecord(+b.dataset.config)};$('#next-recording').onclick=()=>{const recs=configRecords();if(recs.length)chooseRecord((recs.indexOf(selected)+1)%recs.length)};player.addEventListener('error',()=>{if(player.error && player.getAttribute('src'))$('#video-fallback').hidden=false});$('#retry-video').onclick=()=>{if(!selected)return;const time=Number.isFinite(player.currentTime)?player.currentTime:0;$('#video-fallback').hidden=true;setVideo(player,selected,{immediate:true,time,play:true})};
 function renderResults(){if(window.renderTaskBreakdown)return window.renderTaskBreakdown();const d=results[currentResult];if(!d||!$('#mean-bars'))return;document.documentElement.style.setProperty('--result-tone',d.tone);document.documentElement.style.setProperty('--result-tint',d.tint);$$('[data-results]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.results===currentResult));$('#mean-bars').innerHTML=[['EventVLA',d.baseline,false],['S²Mem',d.ours,true]].map(([n,v,o])=>`<div class="mean-row ${o?'ours':''}"><span>${n}</span><div class="mean-track"><i style="--w:${v}%"></i></div><strong>${v.toFixed(1)}%</strong></div>`).join('');$('#gain-number').innerHTML='+'+d.gain.toFixed(1)+'<small>pp</small>';$('#gain-detail').textContent=`${d.ours.toFixed(1)}% mean task success on ${d.name}.`;$('#gain-label').textContent=currentResult==='rmbench'?'vs. EventVLA (VA only)':'vs. EventVLA';$('#board-title').textContent=d.name+' comparison';$('#board-head').innerHTML=`<tr><th>Rank</th><th>Method</th>${d.tasks.map(t=>`<th class="detail-col" ${details?'':'hidden'}>${escapeHTML(t)}</th>`).join('')}<th style="text-align:right">Mean (%)</th></tr>`;$('#board-body').innerHTML=d.rows.map((m,i)=>`<tr ${m.ours?'class="ours"':''}><td><span class="rank">${String(i+1).padStart(2,'0')}</span></td><th scope="row">${escapeHTML(m.name)}<span class="table-sub">${escapeHTML(m.protocol)}</span></th>${m.tasks.map(v=>`<td class="detail-col" ${details?'':'hidden'}>${v.toFixed(1)}</td>`).join('')}<td class="score">${m.mean.toFixed(1)}</td></tr>`).join('');$('#board-note').textContent=d.note;$('#table-toggle').innerHTML=(details?'Hide per-task results':'Show per-task results')+' <span>'+(details?'−':'＋')+'</span>';$('#table-toggle').setAttribute('aria-expanded',details);}
 $$('[data-results]').forEach(b=>b.onclick=()=>{currentResult=b.dataset.results;renderResults()});$('#table-toggle').onclick=()=>{details=!details;renderResults()};
@@ -384,23 +361,9 @@ function applyRecordingFraming(record) {
  document.querySelectorAll('[data-leaderboard]').forEach(b=>b.onclick=()=>{benchmark=b.dataset.leaderboard;draw()});
  document.querySelectorAll('[data-benchmark-jump]').forEach(b=>b.onclick=()=>{benchmark=b.dataset.benchmarkJump;draw()});
  fetch('results-v5.json').then(r=>r.json()).then(r=>{data=r;draw()});
- const gallery=document.querySelector('#gallery-panel'),screen=document.querySelector('.recording-screen'),player=document.querySelector('#recording-player'),speed=document.querySelector('#playback-speed');
+ const gallery=document.querySelector('#gallery-panel'),screen=document.querySelector('.recording-screen'),player=document.querySelector('#recording-player');
  screen.dataset.framing='workspace';
  document.querySelectorAll('[data-framing]').forEach(b=>b.onclick=()=>{screen.dataset.framing=b.dataset.framing;document.querySelectorAll('[data-framing]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
- const toolbar = speed.closest('.viewer-toolbar');
- const control = speed.closest('label');
- const overlay = document.createElement('div');
- overlay.className = 'recording-playback-overlay';
- control.childNodes.forEach(node => { if (node.nodeType === Node.TEXT_NODE) node.textContent = ''; });
- control.prepend(document.createTextNode('Speed '));
- overlay.append(control);
- screen.append(overlay);
- if (toolbar && !toolbar.children.length) toolbar.hidden = true;
- speed.onchange = () => {
-   player.defaultPlaybackRate = Number(speed.value);
-   player.playbackRate = Number(speed.value);
-   syncRecordingSpeed();
- };
  player.addEventListener('ratechange', syncRecordingSpeed);
  syncRecordingSpeed();
 })();
@@ -495,12 +458,6 @@ function applyRecordingFraming(record) {
       video.dataset.bakedSpeed = 'true';
       video.preload = 'none';
       video.setAttribute('aria-label', record.task + ', ' + record.platform);
-      const speedBadge = document.createElement('span');
-      speedBadge.className = 'video-speed-badge';
-      speedBadge.title = playbackDescription(record);
-      const syncBadge = () => { speedBadge.textContent = 'Playback ' + video.playbackRate + '×'; };
-      video.addEventListener('ratechange', syncBadge);
-      syncBadge();
       const open = document.createElement('button');
       open.type = 'button';
       open.className = 'episode-open';
@@ -517,7 +474,7 @@ function applyRecordingFraming(record) {
         chooseTask(record.task, record.platform);
         chooseRecord(configRecords().indexOf(record));
       });
-      card.append(video, open, speedBadge);
+      card.append(video, open);
       grid.append(card);
       visibleMedia.observe(video);
     }

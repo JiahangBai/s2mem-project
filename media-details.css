@@ -1,38 +1,15 @@
 /* Media-only controls; retain the original layouts, figures and video edits. */
 .hero-video-wrap,.recording-screen,.episode-grid article,.wall-window { position:relative; }
-.video-speed-control,.recording-playback-overlay,.video-speed-badge {
-  position:absolute;
-  top:12px;
-  right:12px;
-  z-index:3;
-  display:inline-flex;
-  align-items:center;
-  gap:7px;
-  max-width:calc(100% - 24px);
-  padding:5px 9px;
-  border:1px solid #ffffff45;
-  border-radius:7px;
-  background:#17221fe8;
-  color:#fff;
-  font:500 12px/1.4 system-ui,sans-serif;
-  font-variant-numeric:tabular-nums;
-  box-shadow:0 1px 5px #0002;
+.source-speed-badge {
+  position:absolute; top:12px; right:12px; z-index:3;
+  padding:5px 9px; border:1px solid #ffffff45; border-radius:5px;
+  background:#17221fe8; color:#fff; font:600 12px/1.4 system-ui,sans-serif;
+  font-variant-numeric:tabular-nums; box-shadow:0 1px 5px #0002;
+  pointer-events:auto; white-space:nowrap;
 }
-.video-speed-control select,.recording-playback-overlay select {
-  min-height:28px;
-  max-width:78px;
-  padding:2px 5px;
-  border:1px solid #ffffff55;
-  border-radius:4px;
-  background:#17221f;
-  color:#fff;
-  font:inherit;
-  cursor:pointer;
-}
-.recording-playback-overlay label { display:flex; align-items:center; gap:7px; color:inherit; font:inherit; }
-.recording-playback-overlay[hidden],.video-speed-badge[hidden] { display:none; }
-.episode-grid .video-speed-badge { top:8px; right:8px; padding:4px 7px; font-size:11px; pointer-events:none; }
-.wall-speed { right:auto; left:12px; pointer-events:none; }
+.source-speed-badge[data-region="left"] { right:calc(50% + 12px); }
+.source-speed-badge[hidden] { display:none; }
+.episode-grid .source-speed-badge { top:8px; right:8px; padding:4px 7px; font-size:11px; }
 .viewer-toolbar[hidden] { display:none !important; }
 .recording-screen .recording-loading {
   position:absolute; left:12px; bottom:52px; z-index:3;
@@ -40,9 +17,6 @@
   font:500 12px/1.5 system-ui,sans-serif; pointer-events:none;
 }
 .recording-loading[hidden] { display:none !important; }
-.video-speed-control select:focus-visible,.recording-playback-overlay select:focus-visible {
-  outline:2px solid #c3afea; outline-offset:3px;
-}
 /* Keep the current configuration legible in the existing dark theme. */
 [data-theme="dark"] #gallery-panel .config-panel,
 [data-theme="dark"] #gallery-panel .platform-switch button {
@@ -58,6 +32,6 @@
   background:var(--panel-alt); color:var(--theme-ink); border:1px solid var(--line);
 }
 @media(max-width:600px) {
-  .video-speed-control,.recording-playback-overlay { top:8px; right:8px; padding:3px 7px; font-size:12px; }
-  .video-speed-control select,.recording-playback-overlay select { min-height:32px; }
+  .source-speed-badge { top:6px; right:6px; padding:3px 6px; font-size:11px; }
+  .source-speed-badge[data-region="left"] { right:calc(50% + 6px); }
 }

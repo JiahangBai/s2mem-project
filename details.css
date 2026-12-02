@@ -118,6 +118,19 @@
   -webkit-overflow-scrolling:touch;
 }
 #image-dialog .figure-viewport:focus-visible { outline-offset:-3px; }
+#image-dialog .figure-load-status {
+  display:flex;
+  flex:none;
+  align-items:center;
+  gap:12px;
+  color:var(--theme-muted,#526665);
+  font-size:13px;
+  line-height:1.5;
+}
+#image-dialog .figure-load-status span { flex:1; }
+#image-dialog .figure-load-status button { padding:6px 10px; white-space:nowrap; }
+#image-dialog .figure-load-status[hidden],
+#image-dialog .figure-load-status button[hidden] { display:none !important; }
 #image-dialog .figure-viewport img {
   display:block;
   width:100%;
