@@ -46,8 +46,12 @@
   function updateControls() {
     qualitySelect.value = selection;
     const label = currentQuality ? currentQuality + 'p' : '';
-    qualityStatus.textContent = loadFailed ? label + ' unavailable' : pendingState ? 'Loading ' + label + '…' :
+    const autoOption = qualitySelect.querySelector('option[value="auto"]');
+    const autoLabel = selection === 'auto' && label ? 'Auto · ' + label : 'Auto';
+    if (autoOption && autoOption.textContent !== autoLabel) autoOption.textContent = autoLabel;
+    const statusText = loadFailed ? label + ' unavailable' : pendingState ? 'Loading ' + label + '…' :
       (selection === 'auto' ? 'Auto · ' : '') + label;
+    if (qualityStatus.textContent !== statusText) qualityStatus.textContent = statusText;
     video.dataset.quality = currentQuality || '';
     video.dataset.qualitySelection = selection;
     video.dataset.sourceSwitching = String(!!pendingState && !loadFailed);
@@ -166,6 +170,7 @@
     if (wanted && loadFailed) loadQuality(currentQuality || resolveQuality(), true);
     else syncPlayback();
     updateControls();
+    video.dispatchEvent(new CustomEvent('filmplaybackintent', {detail: {wanted}}));
   }
   function seek(time, {play = true} = {}) {
     if (!Number.isFinite(time) || time < 0) return;

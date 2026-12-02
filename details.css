@@ -1,0 +1,190 @@
+/* Small reading and control refinements; original page and media stay intact. */
+
+/* Override the older mobile-only !important rules that hid three links. */
+@media (max-width:760px) {
+  .nav .nav-links {
+    display:flex !important;
+    flex-wrap:nowrap;
+    justify-content:flex-start;
+    gap:14px !important;
+    min-width:0;
+    max-width:100%;
+    overflow-x:auto;
+    overscroll-behavior-x:contain;
+    scroll-padding-inline:2px;
+    scrollbar-width:thin;
+    -webkit-overflow-scrolling:touch;
+  }
+  .nav .nav-links a {
+    display:block !important;
+    flex:0 0 auto;
+    padding:13px 2px;
+    font-size:12px !important;
+    line-height:1.5;
+    white-space:nowrap;
+  }
+}
+
+/* Keep task names in view while comparing the columns on a narrow screen. */
+.task-breakdown .table-scroll { isolation:isolate; }
+.task-breakdown #benchmark-table tr > :first-child {
+  position:sticky;
+  inset-inline-start:0;
+  z-index:1;
+  background:var(--panel,#fff);
+  color:var(--theme-ink,#203133);
+  box-shadow:1px 0 0 var(--line,#dce6e1);
+}
+.task-breakdown #benchmark-table thead tr > :first-child {
+  z-index:2;
+  background:var(--panel-alt,#f4f7f5);
+  color:var(--theme-muted,#526665);
+}
+.task-breakdown #benchmark-table .task-mean > :first-child {
+  background:var(--bench-soft,#e9f4ee);
+}
+.table-scroll-hint {
+  margin:8px 0 0;
+  color:var(--theme-muted,#526665);
+  font-size:12px;
+  line-height:1.5;
+}
+.table-scroll-hint[hidden] { display:none !important; }
+
+/* The toolbar stays outside the scrolling original-image viewport. */
+#image-dialog[open] {
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  max-height:94dvh;
+  overflow:hidden;
+}
+#image-dialog .figure-toolbar {
+  display:flex;
+  flex:none;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px 16px;
+}
+#image-dialog #figure-title {
+  min-width:0;
+  margin:0;
+  color:var(--theme-ink,#203133);
+  font-size:clamp(15px,1.4vw,18px);
+  line-height:1.4;
+}
+#image-dialog .figure-toolbar .buttons {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:6px;
+}
+#image-dialog .figure-toolbar :is(button,a) {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:36px;
+  margin:0;
+  padding:6px 10px;
+  border:1px solid var(--line,#dce6e1);
+  border-radius:7px;
+  background:var(--panel-alt,#f4f7f5);
+  color:var(--theme-ink,#203133);
+  font:inherit;
+  font-size:12px;
+  line-height:1.4;
+  text-decoration:none;
+  white-space:nowrap;
+  cursor:pointer;
+}
+#image-dialog .figure-toolbar :is(button,a):hover {
+  border-color:var(--theme-accent,#276f67);
+  color:var(--theme-accent,#276f67);
+}
+#image-dialog #figure-size[aria-pressed="true"] {
+  border-color:var(--theme-accent,#276f67);
+  background:var(--bench-soft,#e9f4ee);
+}
+#image-dialog .figure-viewport {
+  min-width:0;
+  min-height:0;
+  max-height:75dvh;
+  overflow:auto;
+  overscroll-behavior:contain;
+  border:1px solid var(--line,#dce6e1);
+  border-radius:8px;
+  background:#fff;
+  -webkit-overflow-scrolling:touch;
+}
+#image-dialog .figure-viewport:focus-visible { outline-offset:-3px; }
+#image-dialog .figure-viewport img {
+  display:block;
+  width:100%;
+  min-width:0;
+  max-width:none;
+  height:auto;
+  max-height:none;
+  margin:0;
+  object-fit:contain;
+}
+#image-dialog[data-zoom="actual"] .figure-viewport img,
+#image-dialog .figure-viewport[data-zoom="actual"] img {
+  width:var(--figure-width,3400px);
+  min-width:0;
+  max-width:none;
+}
+
+/* A quiet single control row, using the existing film control colours. */
+.film-share-row {
+  display:flex;
+  flex:none;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:6px 10px;
+  padding:7px 12px;
+  border-top:1px solid #dce6de;
+  background:#eff4ef;
+  color:#254139;
+  font-size:12px;
+  line-height:1.5;
+}
+#film-position {
+  flex:1 1 auto;
+  min-width:0;
+  font-variant-numeric:tabular-nums;
+}
+#film-copy-link {
+  flex:none;
+  min-height:32px;
+  padding:5px 9px;
+  border:1px solid var(--line,#dce6e1);
+  border-radius:7px;
+  background:transparent;
+  color:inherit;
+  font:inherit;
+  line-height:1.4;
+  white-space:nowrap;
+  cursor:pointer;
+}
+#film-copy-link:hover { border-color:var(--theme-accent,#276f67); }
+#film-link-status { color:var(--theme-muted,#526665); font-size:12px; }
+#film-link-status:empty { display:none; }
+[data-theme="dark"] .film-share-row {
+  border-color:var(--line);
+  background:var(--panel);
+  color:var(--theme-ink);
+}
+
+@media (max-width:600px) {
+  #image-dialog .figure-toolbar { gap:8px; }
+  #image-dialog .figure-toolbar .buttons { width:100%; }
+  #image-dialog .figure-toolbar :is(button,a) { min-height:40px; padding:7px 8px; }
+  #image-dialog .figure-toolbar .dialog-close { margin-inline-start:auto; }
+  .film-share-row { gap:5px 8px; padding:6px 10px; }
+  #film-copy-link { min-height:40px; }
+}
+
+.figure-open { display:inline-flex; margin-top:12px; min-height:36px; align-items:center; }
+#film-link-status input { max-width:100%; width:19rem; padding:5px 7px; border:1px solid var(--line); border-radius:5px; background:var(--panel); color:var(--theme-ink); font:inherit; }
+.film-share-row #film-link-status { min-width:0; }

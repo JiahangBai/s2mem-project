@@ -2,7 +2,7 @@
   const video = document.querySelector('#hero-preview');
   const chapters = [...document.querySelectorAll('[data-inline-time]')];
   function updateChapter() {
-    const current = chapters.findLast(button => Number(button.dataset.inlineTime) <= video.currentTime);
+    const current = chapters.findLast(button => Number(button.dataset.inlineTime) <= (window.s2memFilm?.getState().time ?? video.currentTime));
     chapters.forEach(button => {
       if (button === current) button.setAttribute('aria-current', 'true');
       else button.removeAttribute('aria-current');
@@ -14,7 +14,7 @@
       updateChapter();
     });
   });
-  video.addEventListener('timeupdate', updateChapter);
+  for (const event of ['timeupdate', 'filmqualitychange', 'loadedmetadata', 'seeking']) video.addEventListener(event, updateChapter);
   updateChapter();
 })();
 
@@ -83,7 +83,7 @@ const filmDialog=$('#film-dialog');function openFilm(){window.s2memFilm?.expand(
 const hero=$('#hero-preview'),wall=$('#wall-video');
 
 document.addEventListener('play',e=>{if(!(e.target instanceof HTMLVideoElement)||[hero,wall].includes(e.target))return;e.target.playbackRate=e.target.id==='recording-player'?+(e.target.dataset.presentationRate||1):(e.target.dataset.bakedSpeed?1:1.8);},true);document.addEventListener('visibilitychange',()=>{if(document.hidden)$$('video').forEach(v=>v.pause())});
-function addKeyboardTabs(selector,attribute){const tabs=$$(selector);tabs.forEach(b=>b.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();let next=e.key==='Home'?0:e.key==='End'?tabs.length-1:(tabs.indexOf(b)+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;tabs[next].focus();tabs[next].click()}));}addKeyboardTabs('[data-suite]');addKeyboardTabs('[data-mechanism]');addKeyboardTabs('[data-results]');
+function addKeyboardTabs(selector,attribute){const tabs=$$(selector);tabs.forEach(b=>b.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();let next=e.key==='Home'?0:e.key==='End'?tabs.length-1:(tabs.indexOf(b)+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;tabs[next].focus();tabs[next].click()}));}addKeyboardTabs('[data-suite]');addKeyboardTabs('[data-mechanism]');addKeyboardTabs('[data-results]');addKeyboardTabs('[data-lab]');addKeyboardTabs('[data-leaderboard]');
 if($('.token-field'))$('.token-field').innerHTML=Array.from({length:24},(_,i)=>`<i style="--i:${i}"/>`).join('');
 if('IntersectionObserver'in window){document.body.classList.add('js-ready');const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');observer.unobserve(e.target)}}),{threshold:.08});$$('.reveal').forEach(el=>observer.observe(el));}
 let scrollQueued=false;window.addEventListener('scroll',()=>{if(scrollQueued)return;scrollQueued=true;requestAnimationFrame(()=>{const max=document.documentElement.scrollHeight-innerHeight;document.documentElement.style.setProperty('--scroll',max?100*scrollY/max+'%':'0%');scrollQueued=false})},{passive:true});
@@ -594,39 +594,100 @@ function applyRecordingFraming(record) {
   const message = document.getElementById('film-status-message');
   const retry = document.getElementById('film-retry');
   if (!video || !status || !message || !retry) return;
+  const lowerQuality = document.createElement('button');
+  lowerQuality.type = 'button';
+  lowerQuality.id = 'film-low-data';
+  lowerQuality.textContent = 'Use 480p';
+  lowerQuality.setAttribute('aria-label', 'Switch film to 480p');
+  lowerQuality.hidden = true;
+  retry.after(lowerQuality);
   let waiting;
+  let longWaiting;
+  let waitActive = false;
+  let waitSource = video.getAttribute('src');
   let firstFrameRecorded = false;
-  function clearStatus() {
+  function stopWaiting() {
     clearTimeout(waiting);
+    clearTimeout(longWaiting);
+    waitActive = false;
+  }
+  function clearStatus() {
+    stopWaiting();
+    lowerQuality.hidden = true;
+    // Pausing must not dismiss an actual media error or its recovery controls.
+    if (video.error) return;
     status.hidden = true;
     retry.disabled = false;
   }
-  function showStatus(text) {
-    message.textContent = text;
+  function showStatus(text, offerLowerQuality = false) {
+    if (message.textContent !== text) message.textContent = text;
     status.hidden = false;
-    retry.disabled = false;
+    lowerQuality.hidden = !offerLowerQuality;
+  }
+  function isWaiting() {
+    const state = window.s2memFilm?.getState();
+    const wanted = state ? state.wanted : !video.paused;
+    return !video.error && video.readyState < 3 && wanted &&
+      (!video.paused || state?.switching || video.dataset.sourceSwitching === 'true');
   }
   function noteWait() {
-    clearTimeout(waiting);
+    if (!isWaiting() || waitActive) return;
+    waitActive = true;
     waiting = setTimeout(() => {
-      if (video.readyState < 3 && !video.error &&
-          (!video.paused || video.dataset.sourceSwitching === 'true'))
-        showStatus('The film is buffering. You can keep waiting or retry.');
-    }, 10000);
+      if (!isWaiting()) { clearStatus(); return; }
+      showStatus('The film is buffering. You can keep waiting or retry.');
+    }, 2000);
+    longWaiting = setTimeout(() => {
+      if (!isWaiting()) { clearStatus(); return; }
+      const quality = window.s2memFilm?.getState().quality || video.dataset.quality;
+      const canLower = quality !== '480';
+      showStatus(canLower
+        ? 'Still buffering? Try 480p to use less data, or keep waiting.'
+        : 'The film is still buffering. You can keep waiting or retry.', canLower);
+    }, 6000);
   }
   video.addEventListener('error', () => {
-    clearTimeout(waiting);
+    stopWaiting();
+    retry.disabled = false;
     showStatus('The film could not load. Please retry or open the video directly.');
   });
-  for (const event of ['waiting', 'stalled', 'loadstart']) video.addEventListener(event, noteWait);
+  for (const event of ['waiting', 'stalled', 'play']) video.addEventListener(event, noteWait);
+  video.addEventListener('loadstart', () => {
+    const source = video.getAttribute('src');
+    if (source !== waitSource) {
+      waitSource = source;
+      clearStatus();
+    }
+    noteWait();
+  });
   video.addEventListener('playing', clearStatus);
   video.addEventListener('canplay', clearStatus);
+  video.addEventListener('ended', clearStatus);
+  video.addEventListener('pause', () => {
+    const state = window.s2memFilm?.getState();
+    if (!state?.switching || !state.wanted) clearStatus();
+  });
+  video.addEventListener('filmplaybackintent', event => {
+    if (!event.detail.wanted) clearStatus();
+    else noteWait();
+  });
   retry.addEventListener('click', () => {
-    retry.disabled = true;
-    message.textContent = 'Reloading the film…';
+    stopWaiting();
+    showStatus('Reloading the film…');
     const reload = window.s2memFilm?.retry();
-    if (reload) reload.finally(() => { retry.disabled = false; });
+    retry.disabled = !!reload;
+    if (reload) reload.then(recovered => {
+      if (recovered && !window.s2memFilm.getState().wanted) clearStatus();
+    }).finally(() => { retry.disabled = false; });
     else { retry.disabled = false; showStatus('Please reload the page to retry the film.'); }
+  });
+  lowerQuality.addEventListener('click', () => {
+    stopWaiting();
+    lowerQuality.disabled = true;
+    const change = window.s2memFilm?.setQuality('480');
+    showStatus('Switching to 480p…');
+    if (change) change.finally(() => { lowerQuality.disabled = false; });
+    else { lowerQuality.disabled = false; showStatus('Choose 480p from the quality menu to continue.'); }
   });
   function recordFirstFrame() {
     if (firstFrameRecorded) return;
@@ -639,13 +700,3 @@ function applyRecordingFraming(record) {
   if (video.error) showStatus('The film could not load. Please retry or open the video directly.');
   else if (video.readyState < 3) noteWait();
 })();
-;
-const deferredMedia = new IntersectionObserver(entries => {
-  for (const {target, isIntersecting} of entries) {
-    if (!isIntersecting) continue;
-    if (target.dataset.deferredPoster) target.poster = target.dataset.deferredPoster;
-    else target.src = target.dataset.deferredImage;
-    deferredMedia.unobserve(target);
-  }
-}, {rootMargin: '240px'});
-document.querySelectorAll('[data-deferred-poster], [data-deferred-image]').forEach(el => deferredMedia.observe(el));
