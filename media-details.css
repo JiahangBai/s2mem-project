@@ -9,6 +9,15 @@
 }
 .source-speed-badge[data-region="left"] { right:calc(50% + 12px); }
 .source-speed-badge[hidden] { display:none; }
+.source-speed-strip {
+  display:flex; justify-content:flex-end; align-items:center; flex-wrap:wrap;
+  flex:none; gap:6px 14px; padding:6px 12px; background:#17221f; color:#fff;
+}
+.source-speed-strip[hidden] { display:none; }
+.source-speed-badge.is-docked {
+  position:static; padding:0; border:0; border-radius:0; box-shadow:none;
+  background:none; font-size:12px !important; line-height:1.5;
+}
 .episode-grid .source-speed-badge { top:8px; right:8px; padding:4px 7px; font-size:11px; }
 .viewer-toolbar[hidden] { display:none !important; }
 .recording-screen .recording-loading {
