@@ -1,0 +1,15 @@
+/* Release information, kept separate from the existing visual design. */
+.paper-authors .author-name { display: inline-block; }
+.project-title .paper-authors > .affiliations { display: grid; gap: 5px; margin-top: 12px; line-height: 1.5; }
+.paper-authors .affiliation-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; }
+.project-title .paper-authors .author-notes { margin-top: 10px !important; font-size: 12px !important; line-height: 1.6 !important; }
+.author-notes span { display: inline-block; margin-inline: 6px; }
+.release-links a { text-decoration: none; }
+.release-links a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.motivation-overview { margin-top: 24px; }
+.motivation-overview > summary { cursor: pointer; padding: 12px 0; font-weight: 650; }
+.motivation-overview .motivation-figure { margin-top: 0; }
+.film-status { margin: 0; padding: 10px 14px; font-size: 13px; line-height: 1.6; background: #edf2ed; color: #254139; }
+.film-status button { margin-inline: 7px; border: 1px solid currentColor; border-radius: 6px; background: transparent; color: inherit; padding: 3px 8px; font: inherit; cursor: pointer; }
+.film-status a { color: inherit; }
+[data-theme="dark"] .film-status { background: #202d29; color: #d7e8df; }
