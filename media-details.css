@@ -1,0 +1,63 @@
+/* Media-only controls; retain the original layouts, figures and video edits. */
+.hero-video-wrap,.recording-screen,.episode-grid article,.wall-window { position:relative; }
+.video-speed-control,.recording-playback-overlay,.video-speed-badge {
+  position:absolute;
+  top:12px;
+  right:12px;
+  z-index:3;
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  max-width:calc(100% - 24px);
+  padding:5px 9px;
+  border:1px solid #ffffff45;
+  border-radius:7px;
+  background:#17221fe8;
+  color:#fff;
+  font:500 12px/1.4 system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;
+  box-shadow:0 1px 5px #0002;
+}
+.video-speed-control select,.recording-playback-overlay select {
+  min-height:28px;
+  max-width:78px;
+  padding:2px 5px;
+  border:1px solid #ffffff55;
+  border-radius:4px;
+  background:#17221f;
+  color:#fff;
+  font:inherit;
+  cursor:pointer;
+}
+.recording-playback-overlay label { display:flex; align-items:center; gap:7px; color:inherit; font:inherit; }
+.recording-playback-overlay[hidden],.video-speed-badge[hidden] { display:none; }
+.episode-grid .video-speed-badge { top:8px; right:8px; padding:4px 7px; font-size:11px; pointer-events:none; }
+.wall-speed { right:auto; left:12px; pointer-events:none; }
+.viewer-toolbar[hidden] { display:none !important; }
+.recording-screen .recording-loading {
+  position:absolute; left:12px; bottom:52px; z-index:3;
+  padding:5px 9px; border-radius:5px; background:#17221fe8; color:white;
+  font:500 12px/1.5 system-ui,sans-serif; pointer-events:none;
+}
+.recording-loading[hidden] { display:none !important; }
+.video-speed-control select:focus-visible,.recording-playback-overlay select:focus-visible {
+  outline:2px solid #c3afea; outline-offset:3px;
+}
+/* Keep the current configuration legible in the existing dark theme. */
+[data-theme="dark"] #gallery-panel .config-panel,
+[data-theme="dark"] #gallery-panel .platform-switch button {
+  background:var(--panel); color:var(--theme-ink); border-color:var(--line);
+}
+[data-theme="dark"] #gallery-panel :is(.config-grid,.platform-switch) button[aria-pressed="true"] {
+  background:#39324f; color:#ecdcfa; border-color:#b9a5dd;
+  box-shadow:inset 3px 0 0 #b9a5dd;
+}
+[data-theme="dark"] #gallery-panel :is(.config-panel>p,.config-details b,#config-count) { color:var(--theme-muted); }
+[data-theme="dark"] #gallery-panel #recording-kind { background:var(--panel-alt); color:var(--theme-muted); }
+[data-theme="dark"] .gallery-footer :is(#next-recording,#copy-recording) {
+  background:var(--panel-alt); color:var(--theme-ink); border:1px solid var(--line);
+}
+@media(max-width:600px) {
+  .video-speed-control,.recording-playback-overlay { top:8px; right:8px; padding:3px 7px; font-size:12px; }
+  .video-speed-control select,.recording-playback-overlay select { min-height:32px; }
+}

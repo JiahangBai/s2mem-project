@@ -66,6 +66,12 @@
   image.addEventListener('load', () => viewport.style.setProperty('--figure-width', image.naturalWidth + 'px'));
   document.getElementById('expand-architecture').onclick = () => openFigure(
     'assets/method-architecture-hd.webp', 'Full S²Mem architecture', 'S²Mem architecture', 3400);
+  document.querySelector('.first-picks a').addEventListener('click', event => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const target = event.currentTarget.querySelector('img');
+    openFigure(event.currentTarget.href, target.alt, 'Same view, different first picks', 2400);
+  });
   document.querySelectorAll('[data-open-figure]').forEach(button => {
     button.addEventListener('click', () => {
       const target = document.querySelector(button.dataset.openFigure);
