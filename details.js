@@ -1,23 +1,4 @@
 // Small reading and sharing tools; the paper figures and page composition stay intact.
-// Older cached pages used data-deferred-image without an image loader.
-(() => {
-  const firstSource = 'assets/figure1a-20261203.png';
-  const isOldFirstSource = source => /(?:^|\/)figure1a\.webp(?:[?#].*)?$/.test(source || '');
-  document.querySelectorAll('img[data-deferred-image]').forEach(image => {
-    if (!image.getAttribute('src')) {
-      const source = image.dataset.deferredImage;
-      if (source) image.src = isOldFirstSource(source) ? firstSource : source;
-    }
-    if (image.getAttribute('src')) image.removeAttribute('data-deferred-image');
-  });
-  const first = document.querySelector('.first-picks img');
-  if (first) {
-    if (isOldFirstSource(first.getAttribute('src'))) first.src = firstSource;
-    first.loading = 'eager';
-    const link = first.closest('a');
-    if (link && isOldFirstSource(link.getAttribute('href'))) link.href = firstSource;
-  }
-})();
 
 (() => {
   const video = document.getElementById('hero-preview');

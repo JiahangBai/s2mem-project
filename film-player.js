@@ -23,7 +23,7 @@
   let currentQuality = null;
   let autoHD = false;
   let nativeFullscreen = false;
-  let playingWanted = !reduceMotion.matches;
+  let playingWanted = false;
   let inView = false;
   let automaticPauses = 0;
   let generation = 0;
@@ -167,13 +167,14 @@
   function setPlaying(wanted) {
     playingWanted = wanted;
     if (pendingState) pendingState.wanted = wanted;
-    if (wanted && loadFailed) loadQuality(currentQuality || resolveQuality(), true);
+    if (wanted && (!currentQuality || loadFailed)) loadQuality(currentQuality || resolveQuality(), loadFailed);
     else syncPlayback();
     updateControls();
     video.dispatchEvent(new CustomEvent('filmplaybackintent', {detail: {wanted}}));
   }
   function seek(time, {play = true} = {}) {
     if (!Number.isFinite(time) || time < 0) return;
+    if (!currentQuality) loadQuality(resolveQuality());
     if (pendingState) pendingState.time = time;
     else video.currentTime = Math.min(time, Number.isFinite(video.duration) ? video.duration : time);
     setPlaying(play);
@@ -283,5 +284,5 @@
     getState: () => ({selection, quality: currentQuality, switching: !!pendingState && !loadFailed, failed: loadFailed,
       expanded: isExpanded(), ...captureState()})
   };
-  loadQuality(resolveQuality());
+  updateControls();
 })();

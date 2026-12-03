@@ -176,12 +176,57 @@ function showMechanism(i){const m=mechanisms[i];$('#mechanism-scene').dataset.ac
 const filmDialog=$('#film-dialog');function openFilm(){window.s2memFilm?.expand();}$$('[data-open-film]').forEach(b=>b.onclick=openFilm);const imageDialog=$('#image-dialog');$('#expand-architecture').onclick=()=>imageDialog.showModal();imageDialog.querySelector('.dialog-close').onclick=()=>imageDialog.close();imageDialog.onclick=e=>{if(e.target===imageDialog)imageDialog.close()};
 const hero=$('#hero-preview'),wall=$('#wall-video');
 
-document.addEventListener('play',e=>{if(!(e.target instanceof HTMLVideoElement)||[hero,wall,player].includes(e.target)||e.target.dataset.bakedSpeed)return;e.target.playbackRate=1.8;},true);document.addEventListener('visibilitychange',()=>{if(document.hidden)$$('video').forEach(v=>v.pause())});
+document.addEventListener('play', event => {
+  if (!(event.target instanceof HTMLVideoElement)) return;
+  if ([hero, wall, player].includes(event.target)) {
+    [hero, wall, player].filter(video => video !== event.target && !video.paused).forEach(video => video.pause());
+  } else if (!event.target.dataset.bakedSpeed) {
+    event.target.playbackRate = 1.8;
+  }
+}, true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)$$('video').forEach(v=>v.pause())});
 function addKeyboardTabs(selector,attribute){const tabs=$$(selector);tabs.forEach(b=>b.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();let next=e.key==='Home'?0:e.key==='End'?tabs.length-1:(tabs.indexOf(b)+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;tabs[next].focus();tabs[next].click()}));}addKeyboardTabs('[data-suite]');addKeyboardTabs('[data-mechanism]');addKeyboardTabs('[data-results]');addKeyboardTabs('[data-lab]');addKeyboardTabs('[data-leaderboard]');
 if($('.token-field'))$('.token-field').innerHTML=Array.from({length:24},(_,i)=>`<i style="--i:${i}"/>`).join('');
 if('IntersectionObserver'in window){document.body.classList.add('js-ready');const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');observer.unobserve(e.target)}}),{threshold:.08});$$('.reveal').forEach(el=>observer.observe(el));}
 let scrollQueued=false;window.addEventListener('scroll',()=>{if(scrollQueued)return;scrollQueued=true;requestAnimationFrame(()=>{const max=document.documentElement.scrollHeight-innerHeight;document.documentElement.style.setProperty('--scroll',max?100*scrollY/max+'%':'0%');scrollQueued=false})},{passive:true});
-Promise.all([fetch('gallery-v5.json?v=button-review-1').then(r=>r.json()),fetch('simulation-v5.json').then(r=>r.ok?r.json():[]),fetch('results-v5.json').then(r=>r.json())]).then(([g,s,r])=>{gallery=g.sort((a,b)=>a.task===b.task&&a.task==='Press Button X Times · OOD'?parseInt(a.label)-parseInt(b.label):0);simulations=s;results=r;chooseSuite('robotwin');renderResults();if(!applyRecordingLink())applySuiteLink()}).catch(()=>{$('#recording-title').textContent='The recording library could not load.';$('#recording-setting').textContent='Please reload the page.'});
+function readJSON(url) {
+  return fetch(url).then(response => {
+    if (!response.ok) throw new Error(url + ': ' + response.status);
+    return response.json();
+  });
+}
+let resultsRequest;
+function loadResults() {
+  return resultsRequest ??= readJSON('results-v5.json').catch(error => {
+    resultsRequest = null;
+    throw error;
+  });
+}
+function showLoadRetry(container, message, load) {
+  if (!container || container.querySelector('.section-load-retry')) return;
+  const retry = document.createElement('button');
+  retry.type = 'button';
+  retry.className = 'button secondary section-load-retry';
+  retry.textContent = message + ' · Retry';
+  retry.onclick = () => { retry.remove(); load(); };
+  container.prepend(retry);
+}
+function loadRecordings() {
+  return Promise.allSettled([
+    readJSON('gallery-v5.json?v=button-review-1'), readJSON('simulation-v5.json')
+  ]).then(([real, sim]) => {
+    if (real.status === 'fulfilled') {
+      gallery = real.value.sort((a,b) => a.task === b.task && a.task === 'Press Button X Times · OOD' ? parseInt(a.label) - parseInt(b.label) : 0);
+    }
+    if (sim.status === 'fulfilled') simulations = sim.value;
+    chooseSuite(simulations.length ? 'robotwin' : 'real');
+    if (!applyRecordingLink()) applySuiteLink();
+    if (real.status === 'rejected' || sim.status === 'rejected') {
+      showLoadRetry($('#rollouts'), 'Some recordings could not load', loadRecordings);
+    }
+  });
+}
+loadRecordings();
 $$('.score-card').forEach((card,i)=>card.addEventListener('click',()=>{currentResult=['robotwin','rmbench','real'][i];renderResults()}));
 if('IntersectionObserver'in window&&!reduceMotion){const numbers=new IntersectionObserver(entries=>entries.forEach(e=>{if(!e.isIntersecting)return;numbers.unobserve(e.target);const value=+e.target.dataset.count,start=performance.now();function tick(now){const progress=Math.min(1,(now-start)/1300);e.target.innerHTML=(value*(1-Math.pow(1-progress,3))).toFixed(1)+'<small>%</small>';if(progress<1)requestAnimationFrame(tick);}requestAnimationFrame(tick)}),{threshold:.7});$$('[data-count]').forEach(e=>numbers.observe(e));}
 
@@ -221,6 +266,15 @@ $('#copy-recording').addEventListener('click', async () => {
     field.select();
   }
 });
+
+function recordingType(record) {
+  return {
+    'paced-demonstration': 'Demonstration',
+    'recorded-execution': 'Recorded execution',
+    'dataset_ground_truth_replay_with_live_model_inference': 'Action replay · live inference',
+    'model_policy': 'Policy execution'
+  }[record.source_type] || 'Task recording';
+}
 
 function recordingNote(record) {
   if (currentSuite !== 'real') return 'Simulator task recording';
@@ -321,11 +375,12 @@ function applyRecordingFraming(record) {
   document.querySelector('#board-note').textContent=selected.protocol+'. '+d.note;
  };
  document.querySelector('#compare-method').onchange=e=>{const r=results[currentResult].rows[+e.target.value];comparisonKey=r.name+'|'+r.protocol;window.renderTaskBreakdown()};
- fetch('results-v5.json').then(r=>r.json()).then(d=>{if(!Object.keys(results).length)results=d;window.renderTaskBreakdown()});
+ function renderTaskResults() { loadResults().then(d=>{results=d;window.renderTaskBreakdown()}).catch(()=>showLoadRetry($('#results'), 'Results could not load', renderTaskResults)); }
+ renderTaskResults();
  const labs=[
-  {tag:'ACCESSIBILITY · WRITE TIMING',question:'Does waiting for the interaction help choose the evidence?',finding:'The candidate is scored when it leaves the recent window, after motion context has accumulated.',value:'90.0',unit:'%',detail:'45 / 50 successful episodes',protocol:'Cover Blocks with the same bank capacity and frozen policy. Arrival-time selection reaches 38/50; eviction-time selection reaches 45/50. The comparison tests write timing.',bars:[['Arrival-time',76],['Eviction-time',90]],tone:'#54b4cc',foot:'Task success (%) · same bank capacity'},
-  {tag:'DECODABILITY · ADAPTATION',question:'Does the reader still recognize historical content?',finding:'Rank-16 LoRA preserves stronger identity readout than full fine-tuning under the manuscript probe protocol.',value:'93.0',unit:'%',detail:'LoRA identity probe · Full FT: 76.0%',protocol:'The layer-averaged identity probe in main-paper Table 6. These values are distinct from pooled and final-layer readout diagnostics in the supplement.',bars:[['Full fine-tuning',76],['LoRA-16',93]],tone:'#b99add',foot:'Layer-averaged identity accuracy (%)'},
-  {tag:'BEHAVIORAL RELIANCE · HISTORY SWAP',question:'When only visual history changes, does the target change too?',finding:'The visual-only intervention holds current inputs and robot-state history fixed, then changes the historical visual evidence.',value:'92.0',unit:'%',detail:'46 / 50 correct target switches',protocol:'Visual-only paired history intervention from main-paper Table 7. Correct target-switch counts use 50 pairs as the denominator. The diagram illustrates the intervention; the rate is the reported experiment.',tone:'#db9cc9'}
+  {tag:'ACCESSIBILITY · WRITE TIMING',question:'Does waiting for the interaction help choose the evidence?',finding:'The candidate is scored when it leaves the recent window, after motion context has accumulated.',value:'90.0',unit:'%',detail:'Cover Blocks · 45 / 50 successful episodes',protocol:'Cover Blocks with the same bank capacity and frozen policy. Arrival-time selection reaches 38/50; eviction-time selection reaches 45/50. The comparison tests write timing.',bars:[['Arrival-time',76],['Eviction-time',90]],tone:'#54b4cc',foot:'Task success (%) · same bank capacity'},
+  {tag:'DECODABILITY · ADAPTATION',question:'Does the reader still recognize historical content?',finding:'Rank-16 LoRA preserves stronger identity readout than full fine-tuning under the manuscript probe protocol.',value:'93.0',unit:'%',detail:'Layer-averaged identity probe · Full FT: 76.0%',protocol:'The layer-averaged identity probe in main-paper Table 6. These values are distinct from pooled and final-layer readout diagnostics in the supplement.',bars:[['Full fine-tuning',76],['LoRA-16',93]],tone:'#b99add',foot:'Layer-averaged identity accuracy (%)'},
+  {tag:'BEHAVIORAL RELIANCE · HISTORY SWAP',question:'When only visual history changes, does the target change too?',finding:'The visual-only intervention holds current inputs and robot-state history fixed, then changes the historical visual evidence.',value:'92.0',unit:'%',detail:'Visual-only history swap · 46 / 50 correct target switches',protocol:'Visual-only paired history intervention from main-paper Table 7. Correct target-switch counts use 50 pairs as the denominator. The diagram illustrates the intervention; the rate is the reported experiment.',tone:'#db9cc9'}
  ];let currentLab=0,swap=0;
  function plotBars(d){return `<div class="lab-chart-title">${d.foot}</div><div class="lab-bars">${d.bars.map(([n,v],i)=>`<div class="lab-bar-row"><div class="bar-row-label"><span>${n}</span><strong>${v.toFixed(1)}%</strong></div><div class="lab-bar-track"><i class="${i?'tested':'reference'}" style="--target:${v}%"></i></div></div>`).join('')}</div><div class="lab-axis"><span>0</span><span>25</span><span>50</span><span>75</span><span>100%</span></div>`}
  function swapGraphic(){return `<div class="swap-conditions">Current observation · state history · instruction fixed</div><div class="swap-test" data-history="${swap}"><div class="history-pair"><div class="history-token ${swap===0?'selected':''}"><i></i><i></i><i></i><b>History A</b></div><div class="history-token history-b ${swap===1?'selected':''}"><i></i><i></i><i></i><b>History B</b></div></div><div class="swap-path"><i></i></div><div class="target-output"><span>Selected target</span><b>Target ${swap?'B':'A'}</b></div></div><button id="switch-history" class="switch-history">Switch visual history</button>`}
@@ -360,7 +415,8 @@ function applyRecordingFraming(record) {
  const seen=new Set();new IntersectionObserver(es=>{if(es[0].isIntersecting&&!seen.has(benchmark)){seen.add(benchmark);animateBars()}},{threshold:.15}).observe(document.querySelector('#all-benchmark-boards'));
  document.querySelectorAll('[data-leaderboard]').forEach(b=>b.onclick=()=>{benchmark=b.dataset.leaderboard;draw()});
  document.querySelectorAll('[data-benchmark-jump]').forEach(b=>b.onclick=()=>{benchmark=b.dataset.benchmarkJump;draw()});
- fetch('results-v5.json').then(r=>r.json()).then(r=>{data=r;draw()});
+ function loadLeaderboard() { loadResults().then(r=>{data=r;draw()}).catch(()=>showLoadRetry($('#all-benchmark-boards'), 'Leaderboard could not load', loadLeaderboard)); }
+ loadLeaderboard();
  const gallery=document.querySelector('#gallery-panel'),screen=document.querySelector('.recording-screen'),player=document.querySelector('#recording-player');
  screen.dataset.framing='workspace';
  document.querySelectorAll('[data-framing]').forEach(b=>b.onclick=()=>{screen.dataset.framing=b.dataset.framing;document.querySelectorAll('[data-framing]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
@@ -398,17 +454,6 @@ function applyRecordingFraming(record) {
   const panel = document.querySelector('#gallery-panel');
   const overviewButton = document.querySelector('#show-episode-overview');
   let builtSuite;
-  const visibleMedia = new IntersectionObserver(entries => {
-    entries.forEach(({target, isIntersecting}) => {
-      if (!overview.contains(target) || !isIntersecting || overview.hidden || document.hidden) {
-        target.pause();
-        return;
-      }
-      if (!target.getAttribute('src')) target.src = target.dataset.source;
-      if (!reduceMotion) target.play().catch(() => {});
-    });
-  }, {threshold: .35});
-
   function overviewRecords() {
     const records = suiteRecords();
     if (currentSuite !== 'real') {
@@ -427,19 +472,7 @@ function applyRecordingFraming(record) {
     overview.hidden = false;
     overviewButton.setAttribute('aria-pressed', 'true');
     document.querySelectorAll('#task-strip button').forEach(button => button.setAttribute('aria-pressed', 'false'));
-    if (builtSuite === currentSuite) {
-      overview.querySelectorAll('video').forEach(video => {
-        visibleMedia.unobserve(video);
-        visibleMedia.observe(video);
-      });
-      return;
-    }
-    overview.querySelectorAll('video').forEach(video => {
-      visibleMedia.unobserve(video);
-      video.pause();
-      video.removeAttribute('src');
-      video.load();
-    });
+    if (builtSuite === currentSuite) return;
     const records = overviewRecords();
     overview.replaceChildren();
     overview.setAttribute('aria-label', 'Episode overview');
@@ -447,43 +480,42 @@ function applyRecordingFraming(record) {
     grid.className = 'episode-grid';
     for (const record of records) {
       const card = document.createElement('article');
-      const video = document.createElement('video');
-      video.addEventListener('loadeddata', () => card.classList.add('media-ready'));
-      card.style.setProperty('--episode-poster', `url(${JSON.stringify(record.poster)})`);
-      video.muted = true;
-      video.loop = true;
-      video.playsInline = true;
-      video.poster = record.poster;
-      video.dataset.source = recordingURL(record);
-      video.dataset.bakedSpeed = 'true';
-      video.preload = 'none';
-      video.setAttribute('aria-label', record.task + ', ' + record.platform);
       const open = document.createElement('button');
       open.type = 'button';
       open.className = 'episode-open';
-      open.title = record.task;
+      const preview = document.createElement('span');
+      preview.className = 'episode-preview';
+      const poster = document.createElement('img');
+      poster.src = record.poster;
+      poster.alt = '';
+      poster.loading = 'lazy';
+      poster.decoding = 'async';
+      const play = document.createElement('span');
+      play.className = 'episode-play';
+      play.textContent = '▶';
+      play.setAttribute('aria-hidden', 'true');
+      preview.append(poster, play);
+      open.append(preview);
       const title = document.createElement('strong');
       title.textContent = shorts[record.task] || record.task;
       open.append(title);
       if (currentSuite === 'real') {
         const platform = document.createElement('small');
-        platform.textContent = record.platform + (record.source_type === 'paced-demonstration' ? ' · Demonstration' : '');
+        platform.textContent = record.platform + ' · ' + recordingType(record);
         open.append(platform);
       }
       open.addEventListener('click', () => {
         chooseTask(record.task, record.platform);
         chooseRecord(configRecords().indexOf(record));
       });
-      card.append(video, open);
+      card.append(open);
       grid.append(card);
-      visibleMedia.observe(video);
     }
     overview.append(grid);
     builtSuite = currentSuite;
   };
 
   window.closeEpisodeOverview = () => {
-    overview.querySelectorAll('video').forEach(video => video.pause());
     overview.hidden = true;
     panel.hidden = false;
     overviewButton.setAttribute('aria-pressed', 'false');
