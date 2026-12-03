@@ -105,16 +105,15 @@ function setVideo(video, record, {immediate = false, time = 0, play = !reduceMot
   video.removeAttribute('autoplay');
   video.poster = record.poster ? record.poster + '?v=11.1' : '';
   video.dataset.recordingId = record.id;
-  video.removeAttribute('src');
   video.defaultPlaybackRate = rate;
-  video.load();
   video.muted = muted;
   video.volume = volume;
   video.playbackRate = rate;
   syncRecordingSpeed();
   const requestPlay = () => {
     const bounds = video.getBoundingClientRect();
-    if (!isCurrent() || !loaded || !play || playRequested || document.hidden || bounds.height <= 0 || bounds.bottom <= 0 || bounds.top >= innerHeight) return;
+    if (!isCurrent() || !loaded || !play || playRequested || document.hidden) return;
+    if (!immediate && (bounds.height <= 0 || bounds.bottom <= 0 || bounds.top >= innerHeight)) return;
     playRequested = true;
     playObserver?.disconnect();
     // A pending play() is cancelled by a user's pause; canplay never restarts it.
@@ -126,8 +125,8 @@ function setVideo(video, record, {immediate = false, time = 0, play = !reduceMot
     preloadObserver?.disconnect();
     video.addEventListener('loadedmetadata', restoreTime, {once: true});
     for (const event of ['loadeddata', 'canplay', 'error', 'pause']) video.addEventListener(event, hideLoading, {once: true});
+    video.preload = 'auto';
     video.src = recordingURL(record);
-    video.load();
     video.playbackRate = Number(video.dataset.presentationRate || rate);
     loadingTimer = setTimeout(() => {
       if (isCurrent() && !video.paused && video.readyState < 2 && !video.error) loading.hidden = false;
@@ -159,7 +158,7 @@ function configRecords(){return suiteRecords().filter(r=>r.task===currentTask&&(
 function chooseSuite(suite){currentSuite=suite;document.querySelector('#gallery-panel').dataset.real=suite==='real';$$('[data-suite]').forEach(b=>{const active=b.dataset.suite===suite;b.setAttribute('aria-selected',active);b.tabIndex=active?0:-1});$('#gallery-panel').setAttribute('aria-labelledby','tab-'+suite);const records=suiteRecords();const names=currentSuite==='real'?taskOrder.filter(t=>records.some(r=>r.task===t)):[...new Set(records.map(r=>r.task))];$('#task-strip').innerHTML=names.map(task=>`<button data-task="${escapeHTML(task)}" aria-pressed="false">${escapeHTML(shorts[task]||task)}</button>`).join('');if(names.length&&window.showEpisodeOverview)window.showEpisodeOverview();else if(names.length)chooseTask(names[0]);else{$('#recording-title').textContent='Recordings are being prepared';$('#recording-setting').textContent='Please check back shortly.'} }
 function chooseTask(task, preferredPlatform, recordingId){window.closeEpisodeOverview?.();currentTask=task;const recs=suiteRecords().filter(r=>r.task===task);const platforms=[...new Set(recs.map(r=>r.platform))];currentPlatform=platforms.includes(preferredPlatform)?preferredPlatform:((platforms.includes('DOS W1'))?'DOS W1':platforms.includes(currentPlatform)?currentPlatform:platforms[0]);$$('[data-task]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.task===task));$('#platform-switch').innerHTML=platforms.length>1?platforms.map(p=>`<button data-platform="${escapeHTML(p)}" aria-pressed="${p===currentPlatform}">${escapeHTML(p)}</button>`).join(''):'';renderConfigs(recordingId);}
 function renderConfigs(recordingId){const recs=configRecords();$('#config-count').textContent=recs.length+(recs.length===1?' recording':' recordings');const isMatrix=currentTask==='Press Button Hard';$('#config-grid').classList.toggle('is-matrix',isMatrix);$('#config-help').textContent=isMatrix?'Left button × middle button · 1–5 presses each':currentTask.includes('OOD')?'Choose a recorded object / instruction setting.':'Choose an instruction and configuration.';$('#config-grid').innerHTML=recs.map((r,i)=>`<button data-config="${i}" aria-pressed="false" title="${escapeHTML(r.label)}">${escapeHTML(isMatrix?r.label.replace('Left ','').replace(' · Middle ',' × '):r.label)}</button>`).join('');if(recs.length)chooseRecord(Math.max(0,recs.findIndex(r=>r.id===recordingId)));}
-function chooseRecord(index){const recs=configRecords();const r=recs[index];if(!r)return;selected=r;applyRecordingFraming(r);$('#copy-recording').disabled=false;$('#copy-recording-status').textContent='';setVideo(player,r,{immediate:true});$('#video-fallback').hidden=true;$$('[data-config]').forEach((b,i)=>b.setAttribute('aria-pressed',i===index));$('#recording-suite').textContent=currentSuite==='real'?'Real world':currentSuite==='rmbench'?'RMBench':'RoboTwin-MeM';$('#recording-platform').textContent=r.platform||'';$('#recording-title').textContent=r.task;$('#recording-setting').textContent=r.label;syncRecordingSpeed();$('#recording-note').textContent=recordingNote(r);$('#config-details').innerHTML=`<b>${escapeHTML(r.platform||'Simulator')}</b>${currentSuite==='real'?'Front camera · RGB':'Full task recording'}`;$('#gallery-summary').textContent=currentSuite==='real'?`${gallery.length} recordings across seven task groups · ${gallery.filter(x=>!x.task.includes('OOD')).length} regular configurations + ${gallery.filter(x=>x.task.includes('OOD')).length} OOD recordings`:`${new Set(suiteRecords().map(r=>r.task)).size} tasks · ${suiteRecords().length} selected recordings`;}
+function chooseRecord(index){const recs=configRecords();const r=recs[index];if(!r)return;selected=r;applyRecordingFraming(r);$('#copy-recording').disabled=false;$('#copy-recording-status').textContent='';setVideo(player,r,{immediate:true,play:true});$('#video-fallback').hidden=true;$$('[data-config]').forEach((b,i)=>b.setAttribute('aria-pressed',i===index));$('#recording-suite').textContent=currentSuite==='real'?'Real world':currentSuite==='rmbench'?'RMBench':'RoboTwin-MeM';$('#recording-platform').textContent=r.platform||'';$('#recording-title').textContent=r.task;$('#recording-setting').textContent=r.label;syncRecordingSpeed();$('#recording-note').textContent=recordingNote(r);$('#config-details').innerHTML=`<b>${escapeHTML(r.platform||'Simulator')}</b>${currentSuite==='real'?'Front camera · RGB':'Full task recording'}`;$('#gallery-summary').textContent=currentSuite==='real'?`${gallery.length} recordings across seven task groups · ${gallery.filter(x=>!x.task.includes('OOD')).length} regular configurations + ${gallery.filter(x=>x.task.includes('OOD')).length} OOD recordings`:`${new Set(suiteRecords().map(r=>r.task)).size} tasks · ${suiteRecords().length} selected recordings`;}
 $$('[data-suite]').forEach(b=>b.onclick=()=>chooseSuite(b.dataset.suite));$('#task-strip').onclick=e=>{const b=e.target.closest('[data-task]');if(b)chooseTask(b.dataset.task)};$('#platform-switch').onclick=e=>{const b=e.target.closest('[data-platform]');if(!b)return;currentPlatform=b.dataset.platform;$$('[data-platform]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderConfigs()};$('#config-grid').onclick=e=>{const b=e.target.closest('[data-config]');if(b)chooseRecord(+b.dataset.config)};$('#next-recording').onclick=()=>{const recs=configRecords();if(recs.length)chooseRecord((recs.indexOf(selected)+1)%recs.length)};player.addEventListener('error',()=>{if(player.error && player.getAttribute('src'))$('#video-fallback').hidden=false});$('#retry-video').onclick=()=>{if(!selected)return;const time=Number.isFinite(player.currentTime)?player.currentTime:0;$('#video-fallback').hidden=true;setVideo(player,selected,{immediate:true,time,play:true})};
 function renderResults(){if(window.renderTaskBreakdown)return window.renderTaskBreakdown();const d=results[currentResult];if(!d||!$('#mean-bars'))return;document.documentElement.style.setProperty('--result-tone',d.tone);document.documentElement.style.setProperty('--result-tint',d.tint);$$('[data-results]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.results===currentResult));$('#mean-bars').innerHTML=[['EventVLA',d.baseline,false],['S²Mem',d.ours,true]].map(([n,v,o])=>`<div class="mean-row ${o?'ours':''}"><span>${n}</span><div class="mean-track"><i style="--w:${v}%"></i></div><strong>${v.toFixed(1)}%</strong></div>`).join('');$('#gain-number').innerHTML='+'+d.gain.toFixed(1)+'<small>pp</small>';$('#gain-detail').textContent=`${d.ours.toFixed(1)}% mean task success on ${d.name}.`;$('#gain-label').textContent=currentResult==='rmbench'?'vs. EventVLA (VA only)':'vs. EventVLA';$('#board-title').textContent=d.name+' comparison';$('#board-head').innerHTML=`<tr><th>Rank</th><th>Method</th>${d.tasks.map(t=>`<th class="detail-col" ${details?'':'hidden'}>${escapeHTML(t)}</th>`).join('')}<th style="text-align:right">Mean (%)</th></tr>`;$('#board-body').innerHTML=d.rows.map((m,i)=>`<tr ${m.ours?'class="ours"':''}><td><span class="rank">${String(i+1).padStart(2,'0')}</span></td><th scope="row">${escapeHTML(m.name)}<span class="table-sub">${escapeHTML(m.protocol)}</span></th>${m.tasks.map(v=>`<td class="detail-col" ${details?'':'hidden'}>${v.toFixed(1)}</td>`).join('')}<td class="score">${m.mean.toFixed(1)}</td></tr>`).join('');$('#board-note').textContent=d.note;$('#table-toggle').setAttribute('aria-expanded',details);}
 $$('[data-results]').forEach(b=>b.onclick=()=>{currentResult=b.dataset.results;renderResults()});$('#table-toggle').onclick=()=>{details=!details;renderResults()};
@@ -457,9 +456,11 @@ function applyRecordingFraming(record) {
 
   let galleryNear = false;
   let previewsStarted = false;
+  let previewRun = 0;
 
   function stopPreviews() {
     previewsStarted = false;
+    previewRun++;
     overview.querySelectorAll('video').forEach(video => {
       visibleMedia.unobserve(video);
       video.pause();
@@ -478,11 +479,29 @@ function applyRecordingFraming(record) {
       videos.forEach(video => visibleMedia.observe(video));
       return;
     }
-    // Each recording card loads only a short, muted preview.
-    videos.forEach(video => {
-      video.src = video.dataset.source;
-      video.play().catch(() => {});
+    // Keep the first visible row from competing with the entire gallery for startup bandwidth.
+    const run = ++previewRun;
+    videos.sort((a, b) => {
+      const distance = video => Math.abs(video.getBoundingClientRect().top - innerHeight / 2);
+      return distance(a) - distance(b);
     });
+    const startNext = async () => {
+      while (run === previewRun && videos.length) {
+        const video = videos.shift();
+        video.preload = 'auto';
+        video.src = video.dataset.source;
+        let timer;
+        try {
+          await Promise.race([video.play(), new Promise(resolve => { timer = setTimeout(resolve, 900); })]);
+        } catch {
+          // A disconnected preview is expected when the user opens a recording.
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+    };
+    void startNext();
+    void startNext();
   }
 
   const galleryVisibility = new IntersectionObserver(([entry]) => {
