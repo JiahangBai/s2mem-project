@@ -87,12 +87,6 @@
   color: var(--paper, #fff);
 }
 .release-links .paper-primary a { color: inherit; }
-.release-pending {
-  margin: 0 auto 14px;
-  text-align: center;
-  color: var(--theme-muted, #52616e);
-  font-size: .8rem;
-}
 #story { scroll-margin-top: 76px; }
 .section-load-retry { margin-block: 8px; }
 @media (max-width: 560px) {
