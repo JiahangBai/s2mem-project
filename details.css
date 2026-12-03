@@ -5,8 +5,8 @@
   .nav .nav-links {
     display:flex !important;
     flex-wrap:nowrap;
-    justify-content:flex-start;
-    gap:clamp(6px, 1.8vw, 12px) !important;
+    justify-content:center;
+    gap:clamp(18px, 6vw, 36px) !important;
     min-width:0;
     max-width:100%;
     overflow-x:auto;
@@ -202,23 +202,21 @@
 #film-link-status input { max-width:100%; width:19rem; padding:5px 7px; border:1px solid var(--line); border-radius:5px; background:var(--panel); color:var(--theme-ink); font:inherit; }
 .film-share-row #film-link-status { min-width:0; }
 
-/* Diagnostic figures share the surrounding paper's typography and surfaces. */
-#evidence-lab .section-head {
-  display: grid;
-  gap: 10px;
-  margin-bottom: 24px;
+/* Paper ablations and their interactive comparisons. */
+#evidence-lab .ablation-figure {
+  margin: 0 0 clamp(18px, 2.4vw, 32px);
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
-#evidence-lab .section-head h2 {
-  font-size: clamp(32px, 4vw, 52px);
-  color: var(--theme-ink);
+#evidence-lab .ablation-figure img {
+  margin-top: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
 }
-#evidence-lab .section-head > p {
-  max-width: 70ch;
-  margin: 0;
-  color: var(--theme-muted);
-  font-size: clamp(16px, 1.2vw, 18px);
-  line-height: 1.6;
-}
+[data-theme="dark"] #evidence-lab .ablation-figure img { filter: brightness(.92); }
+#evidence-lab .ablation-figure figcaption { color: var(--theme-muted); line-height: 1.5; }
 #evidence-lab .lab-tabs {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0;
@@ -325,7 +323,7 @@
 #evidence-lab .target-output { background: var(--panel-alt); border-color: var(--line); }
 #evidence-lab .target-output span { color: var(--theme-muted); }
 
-#evidence-lab :is(#motion-details, .ablation-figure) {
+#evidence-lab #motion-details {
   margin: 0;
   padding: 0;
   border: 0;
@@ -333,7 +331,7 @@
   border-radius: 0;
   background: transparent;
 }
-#evidence-lab :is(#motion-details, .ablation-figure) > summary {
+#evidence-lab #motion-details > summary {
   padding: 12px 0;
   margin: 0;
   color: var(--theme-ink);

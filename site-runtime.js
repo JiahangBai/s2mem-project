@@ -44,6 +44,8 @@ let gallery=[], simulations=[], results={}, currentSuite='robotwin', currentTask
 const taskOrder=['Press Button X Times','Reveal Blocks by Color','Find Hidden Target','Press Button Hard','Rearrange Blocks','Press Button X Times · OOD','Reveal Blocks by Color · OOD'];
 const shorts={'Press Button X Times':'Button counting','Reveal Blocks by Color':'Reveal by color','Find Hidden Target':'Hidden target','Press Button Hard':'Button counting · Hard','Rearrange Blocks':'Rearrange blocks','Press Button X Times · OOD':'Buttons · OOD','Reveal Blocks by Color · OOD':'Cups · OOD'};
 const player=$('#recording-player');
+const rollouts = $('#rollouts');
+const evidenceLab = $('#evidence-lab');
 const fullViewTasks = new Set(['Find Hidden Target','Rearrange Blocks','Reveal Blocks by Color','Reveal Blocks by Color · OOD']);
 let recordingGeneration = 0;
 let recordingCleanup = () => {};
@@ -119,7 +121,7 @@ function setVideo(video, record, {immediate = false, time = 0, play = !reduceMot
   syncRecordingSpeed();
   const requestPlay = () => {
     const bounds = video.getBoundingClientRect();
-    if (!isCurrent() || !loaded || !play || playRequested || document.hidden) return;
+    if (!rollouts.open || !isCurrent() || !loaded || !play || playRequested || document.hidden) return;
     if (!immediate && (bounds.height <= 0 || bounds.bottom <= 0 || bounds.top >= innerHeight)) return;
     playRequested = true;
     playObserver?.disconnect();
@@ -127,7 +129,7 @@ function setVideo(video, record, {immediate = false, time = 0, play = !reduceMot
     video.play().catch(() => {});
   };
   const loadRecording = () => {
-    if (!isCurrent() || loaded) return;
+    if (!rollouts.open || !isCurrent() || loaded) return;
     loaded = true;
     preloadObserver?.disconnect();
     video.addEventListener('loadedmetadata', restoreTime, {once: true});
@@ -141,7 +143,7 @@ function setVideo(video, record, {immediate = false, time = 0, play = !reduceMot
     requestPlay();
     if (currentSuite !== 'real') return;
     fallbackTimer = setTimeout(async () => {
-      if (!isCurrent() || video.paused || video.readyState >= 2) return;
+      if (!rollouts.open || !isCurrent() || video.paused || video.readyState >= 2) return;
       fallbackRequest = new AbortController();
       try {
         const response = await fetch(recordingURL(record), {signal: fallbackRequest.signal, priority: 'high'});
@@ -151,7 +153,7 @@ function setVideo(video, record, {immediate = false, time = 0, play = !reduceMot
           return;
         }
         const blob = await response.blob();
-        if (!isCurrent() || video.paused || video.readyState >= 2) return;
+        if (!rollouts.open || !isCurrent() || video.paused || video.readyState >= 2) return;
         recordingObjectURL = URL.createObjectURL(blob);
         video.src = recordingObjectURL;
         video.play().catch(() => {});
@@ -182,7 +184,28 @@ function setVideo(video, record, {immediate = false, time = 0, play = !reduceMot
 
 function suiteRecords(){return currentSuite==='real'?gallery:simulations.filter(r=>r.suite===currentSuite);}
 function configRecords(){return suiteRecords().filter(r=>r.task===currentTask&&(!currentPlatform||r.platform===currentPlatform));}
-function chooseSuite(suite){currentSuite=suite;document.querySelector('#gallery-panel').dataset.real=suite==='real';$$('[data-suite]').forEach(b=>{const active=b.dataset.suite===suite;b.setAttribute('aria-selected',active);b.tabIndex=active?0:-1});$('#gallery-panel').setAttribute('aria-labelledby','tab-'+suite);const records=suiteRecords();const names=currentSuite==='real'?taskOrder.filter(t=>records.some(r=>r.task===t)):[...new Set(records.map(r=>r.task))];$('#task-strip').innerHTML=names.map(task=>`<button data-task="${escapeHTML(task)}" aria-pressed="false">${escapeHTML(shorts[task]||task)}</button>`).join('');if(names.length&&window.showEpisodeOverview)window.showEpisodeOverview();else if(names.length)chooseTask(names[0]);else{$('#recording-title').textContent='Recordings are being prepared';$('#recording-setting').textContent='Please check back shortly.'} }
+function chooseSuite(suite, record) {
+  currentSuite = suite;
+  const panel = $('#gallery-panel');
+  panel.dataset.real = suite === 'real';
+  $$('[data-suite]').forEach(button => {
+    const active = button.dataset.suite === suite;
+    button.setAttribute('aria-selected', active);
+    button.tabIndex = active ? 0 : -1;
+  });
+  panel.setAttribute('aria-labelledby', 'tab-' + suite);
+  const records = suiteRecords();
+  const names = suite === 'real'
+    ? taskOrder.filter(task => records.some(item => item.task === task))
+    : [...new Set(records.map(item => item.task))];
+  $('#task-strip').innerHTML = names.map(task => `<button data-task="${escapeHTML(task)}" aria-pressed="false">${escapeHTML(shorts[task] || task)}</button>`).join('');
+  if (record) chooseTask(record.task, record.platform, record.id);
+  else if (names.length) window.showEpisodeOverview();
+  else {
+    $('#recording-title').textContent = 'Recordings are being prepared';
+    $('#recording-setting').textContent = 'Please check back shortly.';
+  }
+}
 function chooseTask(task, preferredPlatform, recordingId){window.closeEpisodeOverview?.();currentTask=task;const recs=suiteRecords().filter(r=>r.task===task);const platforms=[...new Set(recs.map(r=>r.platform))];currentPlatform=platforms.includes(preferredPlatform)?preferredPlatform:((platforms.includes('DOS W1'))?'DOS W1':platforms.includes(currentPlatform)?currentPlatform:platforms[0]);$$('[data-task]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.task===task));$('#platform-switch').innerHTML=platforms.length>1?platforms.map(p=>`<button data-platform="${escapeHTML(p)}" aria-pressed="${p===currentPlatform}">${escapeHTML(p)}</button>`).join(''):'';renderConfigs(recordingId);}
 function renderConfigs(recordingId){const recs=configRecords();$('#config-count').textContent=recs.length+(recs.length===1?' recording':' recordings');const isMatrix=currentTask==='Press Button Hard';$('#config-grid').classList.toggle('is-matrix',isMatrix);$('#config-help').textContent=isMatrix?'Left button × middle button · 1–5 presses each':currentTask.includes('OOD')?'Choose a recorded object / instruction setting.':'Choose an instruction and configuration.';$('#config-grid').innerHTML=recs.map((r,i)=>`<button data-config="${i}" aria-pressed="false" title="${escapeHTML(r.label)}">${escapeHTML(isMatrix?r.label.replace('Left ','').replace(' · Middle ',' × '):r.label)}</button>`).join('');if(recs.length)chooseRecord(Math.max(0,recs.findIndex(r=>r.id===recordingId)));}
 function chooseRecord(index){const recs=configRecords();const r=recs[index];if(!r)return;selected=r;applyRecordingFraming(r);$('#copy-recording').disabled=false;$('#copy-recording-status').textContent='';setVideo(player,r,{immediate:true,play:true});$('#video-fallback').hidden=true;$$('[data-config]').forEach((b,i)=>b.setAttribute('aria-pressed',i===index));$('#recording-suite').textContent=currentSuite==='real'?'Real world':currentSuite==='rmbench'?'RMBench':'RoboTwin-MeM';$('#recording-platform').textContent=r.platform||'';$('#recording-title').textContent=r.task;$('#recording-setting').textContent=r.label;syncRecordingSpeed();$('#recording-note').textContent=recordingNote(r);$('#config-details').innerHTML=`<b>${escapeHTML(r.platform||'Simulator')}</b>${currentSuite==='real'?'Front camera · RGB':'Full task recording'}`;$('#gallery-summary').textContent=currentSuite==='real'?`${gallery.length} recordings across seven task groups · ${gallery.filter(x=>!x.task.includes('OOD')).length} regular configurations + ${gallery.filter(x=>x.task.includes('OOD')).length} OOD recordings`:`${new Set(suiteRecords().map(r=>r.task)).size} tasks · ${suiteRecords().length} selected recordings`;}
@@ -204,6 +227,15 @@ const hero=$('#hero-preview'),wall=$('#wall-video');
 
 document.addEventListener('play', event => {
   if (!(event.target instanceof HTMLVideoElement)) return;
+  if (!rollouts.open && rollouts.contains(event.target)) {
+    event.target.pause();
+    return;
+  }
+  if (event.target === hero && !player.paused && !window.s2memFilm.getState().expanded) {
+    // A metadata callback can request film playback just after a fragment jump.
+    const bounds = hero.getBoundingClientRect();
+    if (bounds.bottom <= 0 || bounds.top >= innerHeight) return;
+  }
   if ([hero, wall, player].includes(event.target)) {
     [hero, wall, player].filter(video => video !== event.target && !video.paused).forEach(video => video.pause());
   } else if (!event.target.dataset.bakedSpeed) {
@@ -214,7 +246,29 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)$$('video')
 function addKeyboardTabs(selector,attribute){const tabs=$$(selector);tabs.forEach(b=>b.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();let next=e.key==='Home'?0:e.key==='End'?tabs.length-1:(tabs.indexOf(b)+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;tabs[next].focus();tabs[next].click()}));}addKeyboardTabs('[data-suite]');addKeyboardTabs('[data-mechanism]');addKeyboardTabs('[data-results]');addKeyboardTabs('[data-lab]');addKeyboardTabs('[data-leaderboard]');
 if($('.token-field'))$('.token-field').innerHTML=Array.from({length:24},(_,i)=>`<i style="--i:${i}"/>`).join('');
 if('IntersectionObserver'in window){document.body.classList.add('js-ready');const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');observer.unobserve(e.target)}}),{threshold:.08});$$('.reveal').forEach(el=>observer.observe(el));}
-let scrollQueued=false;window.addEventListener('scroll',()=>{if(scrollQueued)return;scrollQueued=true;requestAnimationFrame(()=>{const max=document.documentElement.scrollHeight-innerHeight;document.documentElement.style.setProperty('--scroll',max?100*scrollY/max+'%':'0%');scrollQueued=false})},{passive:true});
+const paperNav = $('.nav');
+const paperSections = $$('.nav-links a').map(link => ({link, target: $(link.hash)}));
+let currentSection;
+let scrollQueued = false;
+function updateReadingPosition() {
+  scrollQueued = false;
+  const max = document.documentElement.scrollHeight - innerHeight;
+  const readingLine = paperNav.getBoundingClientRect().bottom + innerHeight * .12;
+  const current = paperSections.findLast(section => section.target.getBoundingClientRect().top <= readingLine);
+  document.documentElement.style.setProperty('--scroll', (max > 0 ? Math.min(100, Math.max(0, 100 * scrollY / max)) : 0) + '%');
+  if (current === currentSection) return;
+  currentSection?.link.removeAttribute('aria-current');
+  current?.link.setAttribute('aria-current', 'location');
+  currentSection = current;
+}
+function queueReadingPosition() {
+  if (scrollQueued) return;
+  scrollQueued = true;
+  requestAnimationFrame(updateReadingPosition);
+}
+window.addEventListener('scroll', queueReadingPosition, {passive: true});
+new ResizeObserver(queueReadingPosition).observe(document.body);
+queueReadingPosition();
 function readJSON(url) {
   return fetch(url).then(response => {
     if (!response.ok) throw new Error(url + ': ' + response.status);
@@ -237,40 +291,109 @@ function showLoadRetry(container, message, load) {
   retry.onclick = () => { retry.remove(); load(); };
   container.prepend(retry);
 }
+let recordingsRequest;
+let recordingsReady = false;
+let galleryInitialized = false;
+let pendingGalleryLink = null;
+
+function updateGallery() {
+  if (!rollouts.open) return;
+  if (!recordingsReady) {
+    loadRecordings();
+    return;
+  }
+  const link = pendingGalleryLink;
+  pendingGalleryLink = null;
+  const real = link?.recording && gallery.find(item => item.id === link.recording);
+  const record = real || (link?.recording && simulations.find(item => item.id === link.recording));
+  const defaultSuite = galleryInitialized || simulations.length ? currentSuite : 'real';
+  const suite = real ? 'real' : record?.suite || link?.suite || defaultSuite;
+  const panel = $('#gallery-panel');
+  const needsPlayer = link?.target && panel.contains(link.target);
+  if (record || link?.suite || !galleryInitialized) {
+    const first = needsPlayer && (suite === 'real' ? gallery[0] : simulations.find(item => item.suite === suite));
+    chooseSuite(suite, record || first);
+    galleryInitialized = true;
+  }
+  if (link?.target) {
+    if (panel.hidden && needsPlayer) {
+      const first = suiteRecords()[0];
+      if (first) chooseTask(first.task, first.platform, first.id);
+    } else if ($('#episode-overview').contains(link.target) && $('#episode-overview').hidden) {
+      window.showEpisodeOverview();
+    }
+    if (link.target !== rollouts) link.target.scrollIntoView();
+  }
+}
+
 function loadRecordings() {
-  return Promise.allSettled([
+  return recordingsRequest ??= Promise.allSettled([
     readJSON('gallery-v5.json?v=button-review-1'), readJSON('simulation-v5.json')
   ]).then(([real, sim]) => {
     if (real.status === 'fulfilled') {
       gallery = real.value.sort((a,b) => a.task === b.task && a.task === 'Press Button X Times · OOD' ? parseInt(a.label) - parseInt(b.label) : 0);
     }
     if (sim.status === 'fulfilled') simulations = sim.value;
-    chooseSuite(simulations.length ? 'robotwin' : 'real');
-    if (!applyRecordingLink()) applySuiteLink();
+    recordingsReady = true;
     if (real.status === 'rejected' || sim.status === 'rejected') {
-      showLoadRetry($('#rollouts'), 'Some recordings could not load', loadRecordings);
+      const failedLink = pendingGalleryLink;
+      const failedURL = location.href;
+      showLoadRetry(rollouts.querySelector('.experiment-fold-body'), 'Some recordings could not load', () => {
+        recordingsRequest = null;
+        recordingsReady = false;
+        galleryInitialized = false;
+        if (location.href === failedURL) pendingGalleryLink = failedLink;
+        updateGallery();
+      });
     }
+    updateGallery();
   });
 }
-loadRecordings();
 $$('.score-card').forEach((card,i)=>card.addEventListener('click',()=>{currentResult=['robotwin','rmbench','real'][i];renderResults()}));
 if('IntersectionObserver'in window&&!reduceMotion){const numbers=new IntersectionObserver(entries=>entries.forEach(e=>{if(!e.isIntersecting)return;numbers.unobserve(e.target);const value=+e.target.dataset.count,start=performance.now();function tick(now){const progress=Math.min(1,(now-start)/1300);e.target.innerHTML=(value*(1-Math.pow(1-progress,3))).toFixed(1)+'<small>%</small>';if(progress<1)requestAnimationFrame(tick);}requestAnimationFrame(tick)}),{threshold:.7});$$('[data-count]').forEach(e=>numbers.observe(e));}
 
 $('#mechanism-prev').onclick=()=>setMechanismPhase(mechanismPhase-1);$('#mechanism-next').onclick=()=>setMechanismPhase(mechanismPhase+1);$('#mechanism-play').onclick=()=>{mechanismPlaying=!mechanismPlaying;$('#mechanism-play').textContent=mechanismPlaying?'Pause walkthrough':'Play walkthrough';$('#mechanism-play').setAttribute('aria-pressed',mechanismPlaying);mechanismStarted=performance.now();if(mechanismPlaying)mechanismFrame=requestAnimationFrame(runMechanism)};if('IntersectionObserver'in window){new IntersectionObserver(entries=>{mechanismVisible=entries[0].isIntersecting;mechanismStarted=performance.now();if(mechanismVisible&&mechanismPlaying)mechanismFrame=requestAnimationFrame(runMechanism);else cancelAnimationFrame(mechanismFrame)},{threshold:.25}).observe($('#mechanism-animation'));}
 
-function applySuiteLink(){const suite={'#real':'real','#rmbench':'rmbench'}[location.hash];if(suite&&gallery.length){chooseSuite(suite);$('#rollouts').scrollIntoView();}}
-window.addEventListener('hashchange',applySuiteLink);
+function navigateResultPanels() {
+  pendingGalleryLink = null;
+  const url = new URL(location.href);
+  let id;
+  try { id = decodeURIComponent(url.hash.slice(1)); } catch { return; }
+  let target = id && document.getElementById(id);
+  const suite = ['real', 'rmbench', 'robotwin'].includes(id) ? id : null;
+  const recording = !id || id === 'rollouts' ? url.searchParams.get('recording')
+    : !target && id.startsWith('recording-') ? id.slice('recording-'.length) : null;
+  if (suite || recording) target = rollouts;
+  if (!target || (!rollouts.contains(target) && !evidenceLab.contains(target))) return;
 
-function applyRecordingLink() {
-  const id = new URLSearchParams(location.search).get('recording');
-  const real = gallery.find(record => record.id === id);
-  const record = real || simulations.find(item => item.id === id);
-  if (!record) return false;
-  chooseSuite(real ? 'real' : record.suite);
-  chooseTask(record.task, record.platform, record.id);
-  $('#rollouts').scrollIntoView();
-  return true;
+  for (let fold = target.closest('details'); fold; fold = fold.parentElement.closest('details')) {
+    fold.open = true;
+  }
+  if (recording) rollouts.scrollIntoView({behavior: 'instant'});
+  if (rollouts.contains(target)) {
+    pendingGalleryLink = {suite, recording, target};
+    updateGallery();
+  }
+  if (!recording && (target === rollouts || !rollouts.contains(target))) target.scrollIntoView();
 }
+
+let lastPanelURL;
+function onPanelNavigation() {
+  if (lastPanelURL === location.href) return;
+  lastPanelURL = location.href;
+  navigateResultPanels();
+}
+window.addEventListener('hashchange', onPanelNavigation);
+window.addEventListener('popstate', onPanelNavigation);
+window.addEventListener('pageshow', event => {
+  if (event.persisted) navigateResultPanels();
+});
+// Activating the current fragment again does not dispatch a hashchange.
+document.addEventListener('click', event => {
+  const link = event.target.closest('a[href]');
+  if (!link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (link.hash && link.href === location.href && (!link.target || link.target === '_self')) navigateResultPanels();
+});
 
 $('#copy-recording').addEventListener('click', async () => {
   if (!selected) return;
@@ -325,7 +448,12 @@ function applyRecordingFraming(record) {
  ];
  const state = new Map();
  function sync(video, entry) {
-   const active = entry.inView && !document.hidden && !document.querySelector('dialog[open]');
+   const expanded = rollouts.open && video.closest('.collection-wall').open;
+   if (expanded && !video.hasAttribute('src') && video.dataset.src) {
+     if (video.dataset.poster) video.poster = video.dataset.poster;
+     video.src = video.dataset.src;
+   }
+   const active = expanded && entry.inView && !document.hidden && !document.querySelector('dialog[open]');
    if (active && entry.wanted && !video.ended) {
      video.play().catch(() => {});
    } else if (!active && !video.paused) {
@@ -361,6 +489,9 @@ function applyRecordingFraming(record) {
      if (video.paused) video.play().catch(() => {});
      else video.pause();
    });
+   for (const fold of [rollouts, video.closest('.collection-wall')]) {
+     fold.addEventListener('toggle', () => sync(video, entry));
+   }
    observer.observe(video);
    updateButton();
  }
@@ -472,7 +603,7 @@ function applyRecordingFraming(record) {
   let builtSuite;
   const visibleMedia = new IntersectionObserver(entries => {
     entries.forEach(({target, isIntersecting}) => {
-      if (!overview.contains(target) || !isIntersecting || overview.hidden || document.hidden) {
+      if (!rollouts.open || !overview.contains(target) || !isIntersecting || overview.hidden || document.hidden) {
         target.pause();
         return;
       }
@@ -505,7 +636,7 @@ function applyRecordingFraming(record) {
   }
 
   function startPreviews() {
-    if (previewsStarted || !galleryNear || overview.hidden || document.hidden || reduceMotion) return;
+    if (previewsStarted || !rollouts.open || !galleryNear || overview.hidden || document.hidden || reduceMotion) return;
     previewsStarted = true;
     const videos = [...overview.querySelectorAll('video')];
     if (currentSuite !== 'real') {
@@ -527,12 +658,12 @@ function applyRecordingFraming(record) {
           const response = await fetch(video.dataset.source, {signal});
           if (!response.ok) throw new Error('Preview unavailable');
           const blob = await response.blob();
-          if (signal.aborted) return;
+          if (signal.aborted || !rollouts.open) return;
           const url = URL.createObjectURL(blob);
           previewObjectURLs.set(video, url);
           video.src = url;
         } catch {
-          if (signal.aborted) return;
+          if (signal.aborted || !rollouts.open) return;
           video.src = video.dataset.source;
         }
         video.play().catch(() => {});
@@ -631,6 +762,21 @@ function applyRecordingFraming(record) {
     overviewButton.setAttribute('aria-pressed', 'false');
   };
   overviewButton.addEventListener('click', window.showEpisodeOverview);
+  let resumeRecord;
+  rollouts.addEventListener('toggle', () => {
+    if (!rollouts.open) {
+      resumeRecord = player.paused ? null : selected;
+      player.pause();
+      stopPreviews();
+      return;
+    }
+    updateGallery();
+    if (resumeRecord && resumeRecord === selected && !panel.hidden && player.paused && !document.hidden) {
+      player.play().catch(() => {});
+    }
+    resumeRecord = null;
+    startPreviews();
+  });
 
   const methodModes = Array.from(document.querySelectorAll('[data-method-mode]'));
   function methodMode(mode) {
@@ -978,3 +1124,5 @@ function applyRecordingFraming(record) {
     syncBackdrop();
   }).observe(backdrop);
 })();
+
+onPanelNavigation();

@@ -33,6 +33,19 @@
 .memory-backdrop video { opacity: 0; }
 .memory-backdrop video.has-frames { opacity: 1; }
 [data-theme="dark"] .memory-backdrop { opacity: .53; }
+.nav .scroll-line { background: var(--theme-accent); }
+[data-theme="dark"] .nav .nav-film {
+  background: color-mix(in srgb, var(--theme-accent) 13%, var(--panel));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--theme-accent) 40%, var(--panel));
+}
+.nav .nav-film:hover { text-decoration: underline; text-underline-offset: 3px; }
+.nav .nav-links a[aria-current="location"] { color: var(--theme-accent); }
+.nav .nav-links a[aria-current="location"]::after { transform: scaleX(1); }
+.nav .nav-links a:focus-visible {
+  outline: 2px solid var(--theme-accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
 
 .paper-credits { --credit-mark: #70548a; }
 .paper-byline {
@@ -51,6 +64,22 @@
   line-height: 1.45;
 }
 .paper-byline li { white-space: nowrap; }
+.paper-byline a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 42%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: .17em;
+}
+.paper-byline a:is(:hover, :focus-visible) {
+  color: var(--theme-accent);
+  text-decoration-color: currentColor;
+}
+.paper-byline a:focus-visible {
+  border-radius: 3px;
+  outline: 2px solid var(--theme-accent);
+  outline-offset: 3px;
+}
 .paper-credits sup {
   position: static;
   vertical-align: super;
@@ -156,9 +185,13 @@
 .paper-resources .resource-source {
   color: var(--theme-ink);
   background: var(--panel);
-  border-color: var(--line);
+  border-color: color-mix(in srgb, var(--theme-muted) 45%, var(--panel));
 }
 .paper-resources a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.paper-resources .resource-source:hover {
+  color: var(--theme-accent);
+  border-color: var(--theme-accent);
+}
 .paper-resources a:focus-visible { outline: 2px solid var(--theme-accent); outline-offset: 3px; }
 .paper-resources small { font-size: 11px; font-weight: 500; }
 .code-status { display: inline-flex; align-items: baseline; gap: 6px; }
@@ -444,13 +477,15 @@
 }
 .mpe-recent .masked-slot > img { display: block; object-fit: contain; }
 
-/* One disclosure control for the per-task benchmark breakdown. */
+/* All three experiment disclosures use the same full-width control. */
+#results .task-breakdown { padding: 0; }
 .task-breakdown > .breakdown-heading {
   display: block;
   margin: 0;
   padding: 0;
+  border-radius: inherit;
 }
-#table-toggle {
+#table-toggle, .experiment-fold > summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -463,10 +498,13 @@
   color: inherit;
   text-align: left;
   font: inherit;
+  font-size: clamp(17px, 1.45vw, 21px);
+  font-weight: 650;
+  line-height: 1.3;
   cursor: pointer;
 }
-#table-toggle:hover { background: color-mix(in srgb, currentColor 5%, transparent); }
-#table-toggle:focus-visible { outline-offset: -4px; }
+#table-toggle:hover, .experiment-fold > summary:hover { background: color-mix(in srgb, currentColor 5%, transparent); }
+#table-toggle:focus-visible, .experiment-fold > summary:focus-visible { outline-offset: -4px; }
 .breakdown-chevron {
   width: 9px;
   height: 9px;
@@ -476,7 +514,32 @@
   border-width: 0 2px 2px 0;
   rotate: 45deg;
 }
-#table-toggle[aria-expanded="true"] .breakdown-chevron { rotate: 225deg; }
+#table-toggle[aria-expanded="true"] .breakdown-chevron,
+.experiment-fold[open] > summary .breakdown-chevron { rotate: 225deg; }
+#results .experiment-fold {
+  margin: 10px 0 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--panel);
+  color: var(--theme-ink);
+}
+.experiment-fold > summary {
+  list-style: none;
+}
+.experiment-fold > summary::-webkit-details-marker { display: none; }
+#table-toggle[aria-expanded="true"], .experiment-fold[open] > summary {
+  border-radius: 16px 16px 0 0;
+  background: var(--panel-alt);
+}
+.experiment-fold[open] > summary .breakdown-chevron { color: var(--theme-accent); }
+.experiment-fold-body, #task-breakdown-body {
+  padding: clamp(12px, 2vw, 24px);
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 600px) {
+  .experiment-fold-body, #task-breakdown-body { padding-inline: 8px; }
+}
 
 /* Preserve the camera framing while avoiding a per-frame SVG sharpen pass. */
 #gallery-panel { scroll-margin-top: 86px; }
