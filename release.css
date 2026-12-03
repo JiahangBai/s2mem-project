@@ -114,3 +114,37 @@
   min-width: 0;
 }
 .mpe-recent > .masked-slot { display: grid; place-content: center; }
+
+/* One disclosure control for the per-task benchmark breakdown. */
+.task-breakdown > .breakdown-heading {
+  display: block;
+  margin: 0;
+  padding: 0;
+}
+#table-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 16px clamp(14px, 2vw, 24px);
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+#table-toggle:hover { background: color-mix(in srgb, currentColor 5%, transparent); }
+#table-toggle:focus-visible { outline-offset: -4px; }
+.breakdown-chevron {
+  width: 9px;
+  height: 9px;
+  margin-right: 4px;
+  flex: none;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+#table-toggle[aria-expanded="true"] .breakdown-chevron { rotate: 225deg; }
