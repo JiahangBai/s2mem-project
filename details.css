@@ -6,7 +6,7 @@
     display:flex !important;
     flex-wrap:nowrap;
     justify-content:flex-start;
-    gap:clamp(7px, 2vw, 14px) !important;
+    gap:clamp(6px, 1.8vw, 12px) !important;
     min-width:0;
     max-width:100%;
     overflow-x:auto;
@@ -201,3 +201,152 @@
 .figure-open { display:inline-flex; margin-top:12px; min-height:36px; align-items:center; }
 #film-link-status input { max-width:100%; width:19rem; padding:5px 7px; border:1px solid var(--line); border-radius:5px; background:var(--panel); color:var(--theme-ink); font:inherit; }
 .film-share-row #film-link-status { min-width:0; }
+
+/* Diagnostic figures share the surrounding paper's typography and surfaces. */
+#evidence-lab .section-head {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+#evidence-lab .section-head h2 {
+  font-size: clamp(32px, 4vw, 52px);
+  color: var(--theme-ink);
+}
+#evidence-lab .section-head > p {
+  max-width: 70ch;
+  margin: 0;
+  color: var(--theme-muted);
+  font-size: clamp(16px, 1.2vw, 18px);
+  line-height: 1.6;
+}
+#evidence-lab .lab-tabs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin-bottom: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+#evidence-lab .lab-tabs button[role="tab"] {
+  min-width: 0;
+  padding: 12px clamp(6px, 1.4vw, 20px);
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--theme-muted);
+  font-size: clamp(12px, 1vw, 14px);
+}
+#evidence-lab .lab-tabs button span {
+  color: var(--theme-ink);
+  font-size: clamp(14px, 1.3vw, 17px);
+  font-weight: 600;
+}
+#evidence-lab .lab-tabs button:hover { background: var(--panel-alt); }
+#evidence-lab .lab-tabs button[aria-selected="true"] { border-bottom-color: var(--theme-accent); }
+#evidence-lab .lab-tabs button[aria-selected="true"] span { color: var(--theme-accent); }
+#evidence-lab .lab-tabs button:focus-visible { outline-offset: -4px; }
+
+#evidence-lab .lab-panel {
+  min-height: 0;
+  align-items: start;
+  gap: clamp(24px, 4vw, 58px);
+  padding: clamp(22px, 3.3vw, 46px) 0;
+  overflow: visible;
+  border-radius: 0;
+  background: transparent;
+  color: var(--theme-ink);
+}
+#evidence-lab .lab-panel::after { content: none; }
+#evidence-lab #lab-kicker {
+  color: var(--theme-muted);
+  font-size: 12px;
+  letter-spacing: .07em;
+}
+#evidence-lab #lab-question {
+  margin: 10px 0 12px;
+  color: var(--theme-ink);
+  font-size: clamp(23px, 2.1vw, 30px);
+  line-height: 1.22;
+}
+#evidence-lab #lab-finding { color: var(--theme-muted); max-width: 58ch; }
+#evidence-lab #lab-metric { flex-wrap: wrap; gap: 6px 16px; margin-top: 18px; }
+#evidence-lab #lab-metric strong {
+  color: var(--theme-ink);
+  font-size: clamp(36px, 3.5vw, 48px);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+#evidence-lab #lab-metric small { font-size: .52em; }
+#evidence-lab #lab-metric > span { max-width: 24ch; color: var(--theme-muted); }
+#evidence-lab .lab-protocol { margin-top: 14px; background: transparent; }
+#evidence-lab .lab-protocol summary {
+  padding: 5px 0;
+  border: 0;
+  color: var(--theme-ink);
+  font-weight: 600;
+}
+#evidence-lab #lab-protocol-text { margin-top: 5px; color: var(--theme-muted); }
+
+#evidence-lab .lab-graphic {
+  align-self: start;
+  padding: clamp(16px, 2vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+#evidence-lab .lab-chart-title { margin-bottom: 20px; color: var(--theme-ink); font-weight: 600; }
+#evidence-lab .lab-bars { gap: 18px; }
+#evidence-lab .bar-row-label { margin-bottom: 5px; color: var(--theme-muted); }
+#evidence-lab .bar-row-label strong { color: var(--theme-ink); font-size: 16px; }
+#evidence-lab .lab-bar-track { height: 12px; background: var(--bench-track); }
+#evidence-lab .lab-bar-track i.reference { background: var(--bench-bar); }
+#evidence-lab .lab-bar-track i.tested { background: var(--theme-accent); }
+#evidence-lab .lab-axis { border-color: var(--line); color: var(--theme-muted); }
+#evidence-lab :is(.lab-replay, .switch-history) {
+  margin: 18px 0 0;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--theme-ink);
+  font-size: 13px;
+}
+#evidence-lab :is(.lab-replay, .switch-history):hover { background: var(--panel-alt); border-color: var(--theme-accent); }
+#evidence-lab .swap-conditions { border: 0; padding: 0; margin-bottom: 16px; color: var(--theme-muted); text-align: left; }
+#evidence-lab .history-token { opacity: 1; border-color: var(--line); }
+#evidence-lab .history-token i { background: var(--bench-bar); }
+#evidence-lab .history-token.selected { border-color: var(--theme-accent); box-shadow: none; }
+#evidence-lab .history-token.selected i, #evidence-lab .swap-path i { background: var(--theme-accent); }
+#evidence-lab .history-token b, #evidence-lab .target-output b { color: var(--theme-ink); }
+#evidence-lab .swap-path { background: var(--theme-muted); }
+#evidence-lab .target-output { background: var(--panel-alt); border-color: var(--line); }
+#evidence-lab .target-output span { color: var(--theme-muted); }
+
+#evidence-lab :is(#motion-details, .ablation-figure) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+#evidence-lab :is(#motion-details, .ablation-figure) > summary {
+  padding: 12px 0;
+  margin: 0;
+  color: var(--theme-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+#evidence-lab .window-explorer { margin: 0 0 16px; border-color: var(--line); border-radius: 12px; background: var(--panel); }
+#evidence-lab .window-explorer h3 { font-size: clamp(20px, 1.8vw, 25px); color: var(--theme-ink); }
+#evidence-lab .window-explorer :is(p, label, .motion-window-row) { color: var(--theme-muted); }
+#evidence-lab .window-explorer output { border: 0; background: transparent; color: var(--theme-ink); }
+#evidence-lab .window-explorer input { accent-color: var(--theme-accent); }
+#evidence-lab .motion-window-ticks button { border-color: var(--line); color: var(--theme-ink); background: var(--panel); }
+#evidence-lab #motion-window-explorer button[aria-pressed="true"] { border-color: var(--theme-accent); color: var(--theme-accent); background: var(--panel-alt); }
+#evidence-lab .motion-window-track { background: var(--bench-track); }
+#evidence-lab .motion-window-track i { background: var(--bench-bar); }
+#evidence-lab .motion-window-row:first-child .motion-window-track i { background: var(--theme-accent); }
