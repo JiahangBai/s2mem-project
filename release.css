@@ -95,3 +95,22 @@
   .cinema-top .soundless-toggle { padding-inline: 8px; }
   .episode-grid .episode-open > small { line-height: 1.35; }
 }
+
+/* Keep complete observations visible in the method walkthrough. */
+.recent-photos, .mpe-recent {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  padding: 3px;
+  height: auto;
+}
+.recent-photos img, .mpe-recent > img, .mpe-recent > .masked-slot {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  min-width: 0;
+}
+.mpe-recent > .masked-slot { display: grid; place-content: center; }
