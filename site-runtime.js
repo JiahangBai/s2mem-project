@@ -74,6 +74,9 @@ function setVideo(video, record, {immediate = false, time = 0, play = !reduceMot
   let preloadObserver;
   let playObserver;
   let loadingTimer;
+  let fallbackTimer;
+  let fallbackRequest;
+  let recordingObjectURL;
   let loading = $('#recording-loading');
   if (!loading) {
     loading = document.createElement('span');
@@ -87,6 +90,7 @@ function setVideo(video, record, {immediate = false, time = 0, play = !reduceMot
   const hideLoading = () => {
     if (!isCurrent()) return;
     clearTimeout(loadingTimer);
+    clearTimeout(fallbackTimer);
     loading.hidden = true;
   };
   const restoreTime = () => {
@@ -96,6 +100,9 @@ function setVideo(video, record, {immediate = false, time = 0, play = !reduceMot
   recordingCleanup = () => {
     preloadObserver?.disconnect();
     playObserver?.disconnect();
+    clearTimeout(fallbackTimer);
+    fallbackRequest?.abort();
+    if (recordingObjectURL) URL.revokeObjectURL(recordingObjectURL);
     video.removeEventListener('loadedmetadata', restoreTime);
     for (const event of ['loadeddata', 'canplay', 'error', 'pause']) video.removeEventListener(event, hideLoading);
     clearTimeout(loadingTimer);
@@ -132,6 +139,26 @@ function setVideo(video, record, {immediate = false, time = 0, play = !reduceMot
       if (isCurrent() && !video.paused && video.readyState < 2 && !video.error) loading.hidden = false;
     }, 800);
     requestPlay();
+    if (currentSuite !== 'real') return;
+    fallbackTimer = setTimeout(async () => {
+      if (!isCurrent() || video.paused || video.readyState >= 2) return;
+      fallbackRequest = new AbortController();
+      try {
+        const response = await fetch(recordingURL(record), {signal: fallbackRequest.signal, priority: 'high'});
+        const bytes = Number(response.headers.get('content-length'));
+        if (!response.ok || !bytes || bytes > 2_000_000) {
+          await response.body?.cancel();
+          return;
+        }
+        const blob = await response.blob();
+        if (!isCurrent() || video.paused || video.readyState >= 2) return;
+        recordingObjectURL = URL.createObjectURL(blob);
+        video.src = recordingObjectURL;
+        video.play().catch(() => {});
+      } catch {
+        // The original streaming request can still complete.
+      }
+    }, 1400);
   };
   if ('IntersectionObserver' in window) {
     preloadObserver = new IntersectionObserver(entries => {
@@ -457,10 +484,13 @@ function applyRecordingFraming(record) {
   let galleryNear = false;
   let previewsStarted = false;
   let previewRun = 0;
+  let previewRequests;
+  const previewObjectURLs = new Map();
 
   function stopPreviews() {
     previewsStarted = false;
     previewRun++;
+    previewRequests?.abort();
     overview.querySelectorAll('video').forEach(video => {
       visibleMedia.unobserve(video);
       video.pause();
@@ -468,6 +498,9 @@ function applyRecordingFraming(record) {
         video.removeAttribute('src');
         video.load();
       }
+      const url = previewObjectURLs.get(video);
+      if (url) URL.revokeObjectURL(url);
+      previewObjectURLs.delete(video);
     });
   }
 
@@ -481,6 +514,8 @@ function applyRecordingFraming(record) {
     }
     // Keep the first visible row from competing with the entire gallery for startup bandwidth.
     const run = ++previewRun;
+    previewRequests = new AbortController();
+    const {signal} = previewRequests;
     videos.sort((a, b) => {
       const distance = video => Math.abs(video.getBoundingClientRect().top - innerHeight / 2);
       return distance(a) - distance(b);
@@ -488,16 +523,19 @@ function applyRecordingFraming(record) {
     const startNext = async () => {
       while (run === previewRun && videos.length) {
         const video = videos.shift();
-        video.preload = 'auto';
-        video.src = video.dataset.source;
-        let timer;
         try {
-          await Promise.race([video.play(), new Promise(resolve => { timer = setTimeout(resolve, 900); })]);
+          const response = await fetch(video.dataset.source, {signal});
+          if (!response.ok) throw new Error('Preview unavailable');
+          const blob = await response.blob();
+          if (signal.aborted) return;
+          const url = URL.createObjectURL(blob);
+          previewObjectURLs.set(video, url);
+          video.src = url;
         } catch {
-          // A disconnected preview is expected when the user opens a recording.
-        } finally {
-          clearTimeout(timer);
+          if (signal.aborted) return;
+          video.src = video.dataset.source;
         }
+        video.play().catch(() => {});
       }
     };
     void startNext();
