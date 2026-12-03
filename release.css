@@ -115,12 +115,12 @@
 .motivation-overview .motivation-figure { margin-top: 0; }
 
 .abstract-section, .method-section.section-wrap {
+  --paper-figure-inset: clamp(20px, 2.75vw, 38px);
   margin-block-start: clamp(40px, 5vw, 76px);
 }
 .method-section.section-wrap { padding-block-start: 0; }
 .paper-reading {
-  max-width: 80ch;
-  margin: 0 auto clamp(24px, 3vw, 42px);
+  margin: 0 0 clamp(24px, 3vw, 42px);
 }
 .paper-reading h2 {
   margin: 0 0 .4em;
@@ -137,11 +137,14 @@
   line-height: 1.68;
 }
 .paper-reading strong { color: var(--theme-ink, #202c36); font-weight: 650; }
-.method-section .architecture-card { margin-top: 0; }
+.method-section .architecture-card {
+  margin-top: 0;
+  padding-inline: var(--paper-figure-inset);
+}
 .method-section .motivation-overview { margin-top: clamp(22px, 3vw, 40px); }
 
 .motivation-frame {
-  padding: clamp(20px, 2.75vw, 38px);
+  padding: var(--paper-figure-inset);
   background: var(--panel, #fff);
   border: 1px solid var(--line, #dbe3df);
   border-radius: clamp(15px, 1.6vw, 23px);
