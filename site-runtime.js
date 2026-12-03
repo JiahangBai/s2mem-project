@@ -652,10 +652,10 @@ function applyRecordingFraming(record) {
     const evidence = card.classList.contains('evidence-sparse');
     button.textContent = evidence ? 'Trace the brief cue' : 'Highlight history-dependent actions';
     button.setAttribute('aria-pressed', 'false');
+    button.setAttribute('aria-controls', card.querySelector('.sparsity-visual').id);
     button.addEventListener('click', () => {
       const active = card.classList.toggle('trace-active');
       button.setAttribute('aria-pressed', active);
-      button.textContent = active ? 'Reset timeline' : evidence ? 'Trace the brief cue' : 'Highlight history-dependent actions';
     });
     card.append(button);
   });
@@ -940,4 +940,41 @@ function applyRecordingFraming(record) {
   else video.addEventListener('playing', recordFirstFrame, {once: true});
   if (video.error) showStatus('The film could not load. Please retry or open the video directly.');
   else if (video.readyState < 3) noteWait();
+})();
+
+// Give a visible project film its first frame before loading the decorative clip.
+(() => {
+  const backdrop = document.querySelector('.memory-backdrop');
+  const clip = backdrop.querySelector('video');
+  const film = document.getElementById('hero-preview');
+  const motion = matchMedia('(min-width: 701px) and (prefers-reduced-motion: no-preference)');
+  const connection = navigator.connection;
+  let inView = false;
+
+  function syncBackdrop() {
+    const saveBandwidth = connection?.saveData || ['slow-2g', '2g'].includes(connection?.effectiveType);
+    if (!motion.matches || saveBandwidth || !inView || document.hidden) {
+      clip.pause();
+      return;
+    }
+    if (clip.ended || clip.error) return;
+    if (!clip.hasAttribute('src')) {
+      const filmOnscreen = film.getBoundingClientRect().top < innerHeight;
+      if (filmOnscreen && !film.error && film.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
+      clip.src = clip.dataset.src;
+    }
+    if (clip.paused) clip.play().catch(() => {});
+  }
+
+  clip.addEventListener('playing', () => clip.classList.add('has-frames'), {once: true});
+  clip.addEventListener('error', () => clip.classList.remove('has-frames'));
+  film.addEventListener('loadeddata', syncBackdrop);
+  film.addEventListener('error', syncBackdrop);
+  motion.addEventListener('change', syncBackdrop);
+  connection?.addEventListener('change', syncBackdrop);
+  document.addEventListener('visibilitychange', syncBackdrop);
+  new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting;
+    syncBackdrop();
+  }).observe(backdrop);
 })();
