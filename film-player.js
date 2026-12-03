@@ -11,9 +11,9 @@
   if (!video || !cinema || !qualitySelect || !qualityStatus || !dialog || !modalSlot) return;
 
   const sources = {
-    '480': 'media/v6/project-film-mobile.mp4?v=faithful-20261203',
-    '720': 'media/v6/project-film-stream.mp4?v=faithful-20261203',
-    '1080': 'media/v6/project-film-full.mp4?v=faithful-20261203'
+    '480': 'media/v6/project-film-mobile.mp4?v=count-sync-20261203',
+    '720': 'media/v6/project-film-stream.mp4?v=count-sync-20261203',
+    '1080': 'media/v6/project-film-full.mp4?v=count-sync-20261203'
   };
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
