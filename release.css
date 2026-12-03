@@ -114,6 +114,32 @@
 .motivation-overview > summary { cursor: pointer; padding: 12px 0; font-weight: 650; }
 .motivation-overview .motivation-figure { margin-top: 0; }
 
+.abstract-section, .method-section.section-wrap {
+  margin-block-start: clamp(40px, 5vw, 76px);
+}
+.method-section.section-wrap { padding-block-start: 0; }
+.paper-reading {
+  max-width: 80ch;
+  margin: 0 auto clamp(24px, 3vw, 42px);
+}
+.paper-reading h2 {
+  margin: 0 0 .4em;
+  color: var(--theme-ink, #202c36);
+  font-size: clamp(32px, 4vw, 52px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -.045em;
+}
+.paper-reading p {
+  margin: 0;
+  color: var(--theme-muted, #455760);
+  font-size: clamp(16px, 1.2vw, 18px);
+  line-height: 1.68;
+}
+.paper-reading strong { color: var(--theme-ink, #202c36); font-weight: 650; }
+.method-section .architecture-card { margin-top: 0; }
+.method-section .motivation-overview { margin-top: clamp(22px, 3vw, 40px); }
+
 .motivation-frame {
   padding: clamp(20px, 2.75vw, 38px);
   background: var(--panel, #fff);
@@ -126,9 +152,9 @@
   align-items: center;
   gap: clamp(16px, 3vw, 48px);
 }
-.motivation-intro h2 {
+.motivation-intro h3 {
   margin: 0;
-  font-size: clamp(30px, 3.15vw, 48px);
+  font-size: clamp(25px, 2.7vw, 38px);
   letter-spacing: -.045em;
   line-height: 1.1;
   text-wrap: balance;
@@ -149,7 +175,6 @@
 .sparsity-pair {
   border-top: 1px solid var(--line, #dbe3df);
   padding-top: clamp(17px, 1.8vw, 25px);
-  scroll-margin-top: 98px;
 }
 .sparsity-pair h3 {
   margin: 0 0 18px;
@@ -312,7 +337,7 @@
   color: var(--paper, #fff);
 }
 .release-links .paper-primary a { color: inherit; }
-#story { scroll-margin-top: 76px; }
+#abstract, #story, #dual-sparsity, #requirements, #method { scroll-margin-top: 0; }
 .section-load-retry { margin-block: 8px; }
 @media (max-width: 560px) {
   .cinema-top { display: flex; flex-wrap: wrap; gap: 5px; }
