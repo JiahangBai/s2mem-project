@@ -270,7 +270,7 @@
 }
 #evidence-lab #lab-question {
   margin: 10px 0 12px;
-  color: var(--theme-ink);
+  color: var(--paper-subheading);
   font-size: clamp(23px, 2.1vw, 30px);
   line-height: 1.22;
 }

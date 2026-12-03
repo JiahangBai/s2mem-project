@@ -557,7 +557,7 @@ function applyRecordingFraming(record) {
  function draw(){
   if(!data)return;currentResult=benchmark;renderResults();const d=data[benchmark],rows=[...d.rows].sort((a,b)=>b.mean-a.mean);const box=document.querySelector('#all-benchmark-boards');
   const section=box.closest('#results');section.dataset.benchmark=benchmark;
-  box.innerHTML=`<div class="rank-spotlight"><p class="eyebrow">S²MEM · ${esc(d.name)}</p><strong>${d.ours.toFixed(1)}<small>%</small></strong><span>mean task success</span><div class="rank-gain">+${d.gain.toFixed(1)} <small>percentage points</small></div><p>over EventVLA</p><div class="rank-reference" aria-label="Mean success comparison"><div><span>EventVLA</span><b>${d.baseline.toFixed(1)}%</b><i style="--value:${d.baseline}%"></i></div><div><span>S²Mem</span><b>${d.ours.toFixed(1)}%</b><i style="--value:${d.ours}%"></i></div></div><button class="rank-detail" data-rank-detail>Explore per-task results</button></div><div class="rank-comparison"><div class="rank-column-head"><span>Method · manuscript protocol</span><span>Mean success (%)</span></div><ol class="rank-list">${rows.map((r,i)=>`<li class="${r.ours?'is-ours':r.name==='EventVLA'&&!/reproduced/i.test(r.protocol)?'is-reference':''}" style="--delay:${i*45}ms"><span class="rank-position">${i+1}</span><div class="rank-method"><strong>${esc(r.name)}</strong><span>${esc(r.protocol)}</span></div><div class="rank-track"><i style="--score:${r.mean}%"></i></div><b class="rank-value">${r.mean.toFixed(1)}<small>%</small></b></li>`).join('')}</ol><p class="rank-note">${esc(d.note)}</p></div>`;
+  box.innerHTML=`<div class="rank-spotlight"><p class="eyebrow">S²Mem · <span>${esc(d.name)}</span></p><strong>${d.ours.toFixed(1)}<small>%</small></strong><span>mean task success</span><div class="rank-gain">+${d.gain.toFixed(1)} <small>percentage points</small></div><p>over EventVLA</p><div class="rank-reference" aria-label="Mean success comparison"><div><span>EventVLA</span><b>${d.baseline.toFixed(1)}%</b><i style="--value:${d.baseline}%"></i></div><div><span>S²Mem</span><b>${d.ours.toFixed(1)}%</b><i style="--value:${d.ours}%"></i></div></div><button class="rank-detail" data-rank-detail>Per-task results</button></div><div class="rank-comparison"><div class="rank-column-head"><span>Method · manuscript protocol</span><span>Mean success (%)</span></div><ol class="rank-list">${rows.map((r,i)=>`<li class="${r.ours?'is-ours':r.name==='EventVLA'&&!/reproduced/i.test(r.protocol)?'is-reference':''}" style="--delay:${i*45}ms"><span class="rank-position">${i+1}</span><div class="rank-method"><strong>${esc(r.name)}</strong><span>${esc(r.protocol)}</span></div><div class="rank-track"><i style="--score:${r.mean}%"></i></div><b class="rank-value">${r.mean.toFixed(1)}<small>%</small></b></li>`).join('')}</ol><p class="rank-note">${esc(d.note)}</p></div>`;
  document.querySelectorAll('[data-leaderboard]').forEach(b=>b.setAttribute('aria-selected',b.dataset.leaderboard===benchmark));
   box.querySelector('[data-rank-detail]').onclick=()=>{currentResult=benchmark;details=true;renderResults();document.querySelector('.task-breakdown').scrollIntoView({behavior:'smooth',block:'start'})};
   animateBars();
@@ -769,6 +769,14 @@ function applyRecordingFraming(record) {
     overviewButton.setAttribute('aria-pressed', 'false');
   };
   overviewButton.addEventListener('click', window.showEpisodeOverview);
+  // Build the default-open gallery near the viewport so its posters do not compete with the film.
+  let nearRollouts = false;
+  const galleryApproach = new IntersectionObserver(([entry]) => {
+    nearRollouts = entry.isIntersecting;
+    if (nearRollouts && rollouts.open) updateGallery();
+  }, {rootMargin: '450px'});
+  galleryApproach.observe(rollouts);
+
   let resumeRecord;
   rollouts.addEventListener('toggle', () => {
     if (!rollouts.open) {
@@ -777,7 +785,7 @@ function applyRecordingFraming(record) {
       stopPreviews();
       return;
     }
-    updateGallery();
+    if (nearRollouts || recordingsRequest) updateGallery();
     if (resumeRecord && resumeRecord === selected && !panel.hidden && player.paused && !document.hidden) {
       player.play().catch(() => {});
     }
@@ -896,7 +904,7 @@ function applyRecordingFraming(record) {
 
   const sections = document.querySelectorAll([
     '.project-contributions', '#story', '#dual-sparsity',
-    '#requirements', '#method', '.platform-intro',
+    '#requirements', '#method',
     '#results', '#rollouts', '#evidence-lab', '#motion-window-explorer'
   ].join(','));
   const observer = new IntersectionObserver(entries => {

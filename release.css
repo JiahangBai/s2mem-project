@@ -227,12 +227,20 @@
   margin-block-start: clamp(40px, 5vw, 76px);
 }
 .method-section.section-wrap { padding-block-start: 0; }
+:root {
+  --paper-heading: #26394f;
+  --paper-subheading: #365d59;
+}
+[data-theme="dark"] {
+  --paper-heading: #dce7f5;
+  --paper-subheading: #a8cbc3;
+}
 .paper-reading {
   margin: 0 0 clamp(24px, 3vw, 42px);
 }
 .paper-reading h2, .paper-analysis > h2 {
   margin: 0 0 .4em;
-  color: var(--theme-ink, #202c36);
+  color: var(--paper-heading);
   font-size: clamp(32px, 4vw, 52px);
   font-weight: 700;
   line-height: 1.1;
@@ -292,6 +300,12 @@
   font-size: clamp(23px, 2vw, 30px);
   line-height: 1.2;
 }
+.motivation-intro h3, .sparsity-pair h3, #method-overview h3,
+#analysis .experiment-fold > summary {
+  color: var(--paper-subheading);
+}
+#analysis .figure-open { color: var(--theme-accent); }
+#analysis .figure-open:hover { text-decoration: underline; }
 .motivation-frame .dual-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; }
 .motivation-frame .dual-card {
   display: flex;
@@ -545,6 +559,105 @@
   border-top: 1px solid var(--line);
 }
 .paper-analysis { margin-block: clamp(40px, 5vw, 76px); }
+
+#results .experiments-heading {
+  align-items: baseline;
+  margin-bottom: clamp(22px, 3vw, 36px);
+}
+#experiments { color: var(--paper-heading); }
+.experiment-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(24px, 3vw, 42px);
+  margin-bottom: 20px;
+}
+.experiment-overview h3 {
+  margin: 0 0 14px;
+  color: var(--paper-subheading);
+  font-size: clamp(20px, 1.7vw, 25px);
+  line-height: 1.2;
+  letter-spacing: -.035em;
+}
+.platform-figure { margin: 0; }
+.platform-figure button {
+  display: block;
+  position: relative;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  cursor: zoom-in;
+}
+.platform-figure .platform-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+}
+.platform-zoom {
+  position: absolute;
+  inset: auto 6px 6px auto;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid #cad5da;
+  border-radius: 6px;
+  background: white;
+  color: #263c44;
+  line-height: 1;
+}
+.platform-figure figcaption {
+  margin-top: 14px;
+  color: var(--theme-muted);
+  font-size: 15px;
+  line-height: 1.55;
+}
+.platform-figure figcaption strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--theme-ink);
+  font-size: 17px;
+}
+.platform-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0 0;
+}
+.platform-facts > div { border-top: 1px solid var(--line); padding-top: 8px; }
+.platform-facts dt { color: var(--theme-muted); font-size: 13px; }
+.platform-facts dd { margin: 3px 0 0; color: var(--theme-ink); font-size: 15px; font-weight: 600; }
+@media (min-width: 900px) {
+  .experiment-overview { grid-template-columns: minmax(0, 32fr) minmax(0, 68fr); }
+  #results .leaderboard-stage { grid-template-columns: minmax(136px, .28fr) minmax(0, 1fr); gap: 8px !important; }
+  #results .leaderboard-tabs button { flex-wrap: wrap; gap: 2px 8px; padding: 10px 12px; font-size: 14px; }
+  #results .leaderboard-tabs button b { font-size: 18px; font-variant-numeric: tabular-nums; }
+  #results .rank-spotlight, #results .rank-comparison { padding: clamp(10px, 1.1vw, 17px); }
+  #results .rank-spotlight .eyebrow { letter-spacing: .045em; }
+  #results .rank-spotlight .eyebrow span { white-space: nowrap; }
+  #results .rank-spotlight > strong { font-size: clamp(46px, 4.4vw, 64px); letter-spacing: -.06em; }
+  #results .rank-spotlight > strong small { font-size: .43em; }
+  #results .rank-gain { font-size: 28px; }
+  #results .rank-gain small { display: block; margin: 0; letter-spacing: 0; }
+  #results .rank-detail { padding: 9px; line-height: 1.35; }
+  #results .rank-column-head { padding: 0 5px 9px; font-size: 10px; }
+  #results .rank-list { gap: 2px; }
+  #results .rank-list li {
+    grid-template-columns: 16px minmax(88px, 1fr) minmax(42px, .85fr) 52px;
+    gap: 6px;
+    min-height: 40px;
+    padding: 5px;
+  }
+  #results .rank-list li.is-ours { margin-bottom: 3px; padding-block: 7px; }
+  #results .rank-method strong { font-size: 14px; }
+  #results .rank-method > span { font-size: 11px; margin-top: 0; }
+  #results .rank-list .rank-value { font-size: 17px; }
+  #results .rank-note { margin: 10px 5px 0; }
+}
 @media (max-width: 600px) {
   .experiment-fold-body, #task-breakdown-body { padding-inline: 8px; }
 }
