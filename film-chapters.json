@@ -17,54 +17,58 @@
   },
   {
     "seconds": 39.567,
+    "title": "Architecture overview"
+  },
+  {
+    "seconds": 44.067,
     "title": "RoboTwin-MeM"
   },
   {
-    "seconds": 43.967,
+    "seconds": 48.467,
     "title": "RMBench"
   },
   {
-    "seconds": 47.767,
+    "seconds": 52.267,
     "title": "Real world"
   },
   {
-    "seconds": 52.167,
+    "seconds": 56.667,
     "title": "Counting with and without history"
   },
   {
-    "seconds": 73.3,
+    "seconds": 77.8,
     "title": "Press Button X Times"
   },
   {
-    "seconds": 82.3,
+    "seconds": 86.8,
     "title": "Smaller cups · OOD"
   },
   {
-    "seconds": 91.0,
+    "seconds": 95.5,
     "title": "Larger cups · OOD"
   },
   {
-    "seconds": 99.2,
+    "seconds": 103.7,
     "title": "Retry · missed lift to successful reveal"
   },
   {
-    "seconds": 109.1,
+    "seconds": 113.6,
     "title": "Real-robot video wall"
   },
   {
-    "seconds": 118.033,
+    "seconds": 122.533,
     "title": "Component ablations"
   },
   {
-    "seconds": 126.767,
+    "seconds": 131.267,
     "title": "Representation preservation"
   },
   {
-    "seconds": 132.133,
+    "seconds": 136.633,
     "title": "Counterfactual history swaps"
   },
   {
-    "seconds": 137.167,
+    "seconds": 141.667,
     "title": "Closing"
   }
 ]
