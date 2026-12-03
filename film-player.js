@@ -262,6 +262,7 @@
   });
   const observer = new IntersectionObserver(entries => {
     inView = entries[0].isIntersecting;
+    if (inView && !currentQuality) loadQuality(resolveQuality());
     syncPlayback();
   }, {threshold: 0.12});
   observer.observe(video);
@@ -284,5 +285,6 @@
     getState: () => ({selection, quality: currentQuality, switching: !!pendingState && !loadFailed, failed: loadFailed,
       expanded: isExpanded(), ...captureState()})
   };
-  updateControls();
+  if (inView && !currentQuality) loadQuality(resolveQuality());
+  else updateControls();
 })();
