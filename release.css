@@ -96,24 +96,27 @@
   .episode-grid .episode-open > small { line-height: 1.35; }
 }
 
-/* Keep complete observations visible in the method walkthrough. */
+/* Three observation slots with a narrow marker after the masked slot. */
 .recent-photos, .mpe-recent {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 7px;
+  align-items: center;
+  gap: 6px;
   padding: 3px;
   height: auto;
 }
-.recent-photos img, .mpe-recent > img, .mpe-recent > .masked-slot {
+.mpe-recent {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 4px minmax(0, 1fr);
+}
+.recent-photos > img, .mpe-recent > img, .mpe-recent > .masked-slot {
   box-sizing: border-box;
   display: block;
   width: 100%;
-  height: auto;
-  aspect-ratio: 4 / 3;
-  object-fit: contain;
+  height: clamp(46px, 5vw, 64px);
   min-width: 0;
+  object-fit: contain;
 }
-.mpe-recent > .masked-slot { display: grid; place-content: center; }
+.mpe-recent .masked-slot > img { display: block; object-fit: contain; }
 
 /* One disclosure control for the per-task benchmark breakdown. */
 .task-breakdown > .breakdown-heading {
