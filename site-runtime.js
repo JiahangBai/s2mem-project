@@ -267,15 +267,6 @@ $('#copy-recording').addEventListener('click', async () => {
   }
 });
 
-function recordingType(record) {
-  return {
-    'paced-demonstration': 'Demonstration',
-    'recorded-execution': 'Recorded execution',
-    'dataset_ground_truth_replay_with_live_model_inference': 'Action replay · live inference',
-    'model_policy': 'Policy execution'
-  }[record.source_type] || 'Task recording';
-}
-
 function recordingNote(record) {
   if (currentSuite !== 'real') return 'Simulator task recording';
   if (record.task === 'Press Button X Times · OOD') return 'Front camera · Recorded execution · Stationary tail trimmed.';
@@ -454,6 +445,17 @@ function applyRecordingFraming(record) {
   const panel = document.querySelector('#gallery-panel');
   const overviewButton = document.querySelector('#show-episode-overview');
   let builtSuite;
+  const visibleMedia = new IntersectionObserver(entries => {
+    entries.forEach(({target, isIntersecting}) => {
+      if (!overview.contains(target) || !isIntersecting || overview.hidden || document.hidden) {
+        target.pause();
+        return;
+      }
+      if (!target.getAttribute('src')) target.src = target.dataset.source;
+      if (!reduceMotion) target.play().catch(() => {});
+    });
+  }, {threshold: .35});
+
   function overviewRecords() {
     const records = suiteRecords();
     if (currentSuite !== 'real') {
@@ -472,7 +474,19 @@ function applyRecordingFraming(record) {
     overview.hidden = false;
     overviewButton.setAttribute('aria-pressed', 'true');
     document.querySelectorAll('#task-strip button').forEach(button => button.setAttribute('aria-pressed', 'false'));
-    if (builtSuite === currentSuite) return;
+    if (builtSuite === currentSuite) {
+      overview.querySelectorAll('video').forEach(video => {
+        visibleMedia.unobserve(video);
+        visibleMedia.observe(video);
+      });
+      return;
+    }
+    overview.querySelectorAll('video').forEach(video => {
+      visibleMedia.unobserve(video);
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+    });
     const records = overviewRecords();
     overview.replaceChildren();
     overview.setAttribute('aria-label', 'Episode overview');
@@ -480,42 +494,43 @@ function applyRecordingFraming(record) {
     grid.className = 'episode-grid';
     for (const record of records) {
       const card = document.createElement('article');
+      const video = document.createElement('video');
+      video.addEventListener('loadeddata', () => card.classList.add('media-ready'));
+      card.style.setProperty('--episode-poster', `url(${JSON.stringify(record.poster)})`);
+      video.muted = true;
+      video.loop = true;
+      video.playsInline = true;
+      video.poster = record.poster;
+      video.dataset.source = recordingURL(record);
+      video.dataset.bakedSpeed = 'true';
+      video.preload = 'none';
+      video.setAttribute('aria-label', record.task + ', ' + record.platform);
       const open = document.createElement('button');
       open.type = 'button';
       open.className = 'episode-open';
-      const preview = document.createElement('span');
-      preview.className = 'episode-preview';
-      const poster = document.createElement('img');
-      poster.src = record.poster;
-      poster.alt = '';
-      poster.loading = 'lazy';
-      poster.decoding = 'async';
-      const play = document.createElement('span');
-      play.className = 'episode-play';
-      play.textContent = '▶';
-      play.setAttribute('aria-hidden', 'true');
-      preview.append(poster, play);
-      open.append(preview);
+      open.title = record.task;
       const title = document.createElement('strong');
       title.textContent = shorts[record.task] || record.task;
       open.append(title);
       if (currentSuite === 'real') {
         const platform = document.createElement('small');
-        platform.textContent = record.platform + ' · ' + recordingType(record);
+        platform.textContent = record.platform + ' · Recording';
         open.append(platform);
       }
       open.addEventListener('click', () => {
         chooseTask(record.task, record.platform);
         chooseRecord(configRecords().indexOf(record));
       });
-      card.append(open);
+      card.append(video, open);
       grid.append(card);
+      visibleMedia.observe(video);
     }
     overview.append(grid);
     builtSuite = currentSuite;
   };
 
   window.closeEpisodeOverview = () => {
+    overview.querySelectorAll('video').forEach(video => video.pause());
     overview.hidden = true;
     panel.hidden = false;
     overviewButton.setAttribute('aria-pressed', 'false');
