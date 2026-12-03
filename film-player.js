@@ -11,17 +11,15 @@
   if (!video || !cinema || !qualitySelect || !qualityStatus || !dialog || !modalSlot) return;
 
   const sources = {
-    '480': 'media/v6/project-film-mobile.mp4?v=paced-details-20261203',
+    '480': 'media/v6/project-film-fast.mp4',
     '720': 'media/v6/project-film-stream.mp4?v=paced-details-20261203',
     '1080': 'media/v6/project-film-full.mp4?v=paced-details-20261203'
   };
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
   const home = document.createComment('film player home');
   cinema.before(home);
   let selection = 'auto';
   let currentQuality = null;
-  let autoHD = false;
   let nativeFullscreen = false;
   let playingWanted = false;
   let inView = false;
@@ -40,8 +38,7 @@
   function isExpanded() { return dialog.open || isFullscreen(); }
   function resolveQuality() {
     if (selection !== 'auto') return selection;
-    if (autoHD || isExpanded()) return '1080';
-    return connection?.saveData || /^(slow-2g|2g)$/.test(connection?.effectiveType || '') ? '480' : '720';
+    return '480';
   }
   function updateControls() {
     qualitySelect.value = selection;
@@ -161,11 +158,11 @@
   function chooseQuality(value) {
     if (value !== 'auto' && !sources[value]) return Promise.resolve(false);
     selection = value;
-    if (value === 'auto' && !isExpanded()) autoHD = false;
     return loadQuality(resolveQuality());
   }
   function setPlaying(wanted) {
     playingWanted = wanted;
+    if (wanted) video.preload = 'auto';
     if (pendingState) pendingState.wanted = wanted;
     if (wanted && (!currentQuality || loadFailed)) loadQuality(currentQuality || resolveQuality(), loadFailed);
     else syncPlayback();
@@ -180,10 +177,6 @@
     setPlaying(play);
   }
   function fullscreenChanged() {
-    if (isFullscreen() && selection === 'auto') {
-      autoHD = true;
-      loadQuality('1080');
-    }
     updateControls();
     syncPlayback();
     video.dispatchEvent(new Event('filmviewchange'));
@@ -205,7 +198,6 @@
       else if (video.webkitExitFullscreen) video.webkitExitFullscreen();
       return;
     }
-    if (selection === 'auto') autoHD = true;
     loadQuality(resolveQuality());
     document.querySelectorAll('video').forEach(other => { if (other !== video) other.pause(); });
     // Request synchronously from the click, before awaiting media metadata.

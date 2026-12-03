@@ -157,8 +157,8 @@ function setVideo(video, record, {immediate = false, time = 0, play = !reduceMot
 function suiteRecords(){return currentSuite==='real'?gallery:simulations.filter(r=>r.suite===currentSuite);}
 function configRecords(){return suiteRecords().filter(r=>r.task===currentTask&&(!currentPlatform||r.platform===currentPlatform));}
 function chooseSuite(suite){currentSuite=suite;document.querySelector('#gallery-panel').dataset.real=suite==='real';$$('[data-suite]').forEach(b=>{const active=b.dataset.suite===suite;b.setAttribute('aria-selected',active);b.tabIndex=active?0:-1});$('#gallery-panel').setAttribute('aria-labelledby','tab-'+suite);const records=suiteRecords();const names=currentSuite==='real'?taskOrder.filter(t=>records.some(r=>r.task===t)):[...new Set(records.map(r=>r.task))];$('#task-strip').innerHTML=names.map(task=>`<button data-task="${escapeHTML(task)}" aria-pressed="false">${escapeHTML(shorts[task]||task)}</button>`).join('');if(names.length&&window.showEpisodeOverview)window.showEpisodeOverview();else if(names.length)chooseTask(names[0]);else{$('#recording-title').textContent='Recordings are being prepared';$('#recording-setting').textContent='Please check back shortly.'} }
-function chooseTask(task, preferredPlatform){window.closeEpisodeOverview?.();currentTask=task;const recs=suiteRecords().filter(r=>r.task===task);const platforms=[...new Set(recs.map(r=>r.platform))];currentPlatform=platforms.includes(preferredPlatform)?preferredPlatform:((platforms.includes('DOS W1'))?'DOS W1':platforms.includes(currentPlatform)?currentPlatform:platforms[0]);$$('[data-task]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.task===task));$('#platform-switch').innerHTML=platforms.length>1?platforms.map(p=>`<button data-platform="${escapeHTML(p)}" aria-pressed="${p===currentPlatform}">${escapeHTML(p)}</button>`).join(''):'';renderConfigs();}
-function renderConfigs(){const recs=configRecords();$('#config-count').textContent=recs.length+(recs.length===1?' recording':' recordings');const isMatrix=currentTask==='Press Button Hard';$('#config-grid').classList.toggle('is-matrix',isMatrix);$('#config-help').textContent=isMatrix?'Left button × middle button · 1–5 presses each':currentTask.includes('OOD')?'Choose a recorded object / instruction setting.':'Choose an instruction and configuration.';$('#config-grid').innerHTML=recs.map((r,i)=>`<button data-config="${i}" aria-pressed="false" title="${escapeHTML(r.label)}">${escapeHTML(isMatrix?r.label.replace('Left ','').replace(' · Middle ',' × '):r.label)}</button>`).join('');if(recs.length)chooseRecord(0);}
+function chooseTask(task, preferredPlatform, recordingId){window.closeEpisodeOverview?.();currentTask=task;const recs=suiteRecords().filter(r=>r.task===task);const platforms=[...new Set(recs.map(r=>r.platform))];currentPlatform=platforms.includes(preferredPlatform)?preferredPlatform:((platforms.includes('DOS W1'))?'DOS W1':platforms.includes(currentPlatform)?currentPlatform:platforms[0]);$$('[data-task]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.task===task));$('#platform-switch').innerHTML=platforms.length>1?platforms.map(p=>`<button data-platform="${escapeHTML(p)}" aria-pressed="${p===currentPlatform}">${escapeHTML(p)}</button>`).join(''):'';renderConfigs(recordingId);}
+function renderConfigs(recordingId){const recs=configRecords();$('#config-count').textContent=recs.length+(recs.length===1?' recording':' recordings');const isMatrix=currentTask==='Press Button Hard';$('#config-grid').classList.toggle('is-matrix',isMatrix);$('#config-help').textContent=isMatrix?'Left button × middle button · 1–5 presses each':currentTask.includes('OOD')?'Choose a recorded object / instruction setting.':'Choose an instruction and configuration.';$('#config-grid').innerHTML=recs.map((r,i)=>`<button data-config="${i}" aria-pressed="false" title="${escapeHTML(r.label)}">${escapeHTML(isMatrix?r.label.replace('Left ','').replace(' · Middle ',' × '):r.label)}</button>`).join('');if(recs.length)chooseRecord(Math.max(0,recs.findIndex(r=>r.id===recordingId)));}
 function chooseRecord(index){const recs=configRecords();const r=recs[index];if(!r)return;selected=r;applyRecordingFraming(r);$('#copy-recording').disabled=false;$('#copy-recording-status').textContent='';setVideo(player,r,{immediate:true});$('#video-fallback').hidden=true;$$('[data-config]').forEach((b,i)=>b.setAttribute('aria-pressed',i===index));$('#recording-suite').textContent=currentSuite==='real'?'Real world':currentSuite==='rmbench'?'RMBench':'RoboTwin-MeM';$('#recording-platform').textContent=r.platform||'';$('#recording-title').textContent=r.task;$('#recording-setting').textContent=r.label;syncRecordingSpeed();$('#recording-note').textContent=recordingNote(r);$('#config-details').innerHTML=`<b>${escapeHTML(r.platform||'Simulator')}</b>${currentSuite==='real'?'Front camera · RGB':'Full task recording'}`;$('#gallery-summary').textContent=currentSuite==='real'?`${gallery.length} recordings across seven task groups · ${gallery.filter(x=>!x.task.includes('OOD')).length} regular configurations + ${gallery.filter(x=>x.task.includes('OOD')).length} OOD recordings`:`${new Set(suiteRecords().map(r=>r.task)).size} tasks · ${suiteRecords().length} selected recordings`;}
 $$('[data-suite]').forEach(b=>b.onclick=()=>chooseSuite(b.dataset.suite));$('#task-strip').onclick=e=>{const b=e.target.closest('[data-task]');if(b)chooseTask(b.dataset.task)};$('#platform-switch').onclick=e=>{const b=e.target.closest('[data-platform]');if(!b)return;currentPlatform=b.dataset.platform;$$('[data-platform]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderConfigs()};$('#config-grid').onclick=e=>{const b=e.target.closest('[data-config]');if(b)chooseRecord(+b.dataset.config)};$('#next-recording').onclick=()=>{const recs=configRecords();if(recs.length)chooseRecord((recs.indexOf(selected)+1)%recs.length)};player.addEventListener('error',()=>{if(player.error && player.getAttribute('src'))$('#video-fallback').hidden=false});$('#retry-video').onclick=()=>{if(!selected)return;const time=Number.isFinite(player.currentTime)?player.currentTime:0;$('#video-fallback').hidden=true;setVideo(player,selected,{immediate:true,time,play:true})};
 function renderResults(){if(window.renderTaskBreakdown)return window.renderTaskBreakdown();const d=results[currentResult];if(!d||!$('#mean-bars'))return;document.documentElement.style.setProperty('--result-tone',d.tone);document.documentElement.style.setProperty('--result-tint',d.tint);$$('[data-results]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.results===currentResult));$('#mean-bars').innerHTML=[['EventVLA',d.baseline,false],['S²Mem',d.ours,true]].map(([n,v,o])=>`<div class="mean-row ${o?'ours':''}"><span>${n}</span><div class="mean-track"><i style="--w:${v}%"></i></div><strong>${v.toFixed(1)}%</strong></div>`).join('');$('#gain-number').innerHTML='+'+d.gain.toFixed(1)+'<small>pp</small>';$('#gain-detail').textContent=`${d.ours.toFixed(1)}% mean task success on ${d.name}.`;$('#gain-label').textContent=currentResult==='rmbench'?'vs. EventVLA (VA only)':'vs. EventVLA';$('#board-title').textContent=d.name+' comparison';$('#board-head').innerHTML=`<tr><th>Rank</th><th>Method</th>${d.tasks.map(t=>`<th class="detail-col" ${details?'':'hidden'}>${escapeHTML(t)}</th>`).join('')}<th style="text-align:right">Mean (%)</th></tr>`;$('#board-body').innerHTML=d.rows.map((m,i)=>`<tr ${m.ours?'class="ours"':''}><td><span class="rank">${String(i+1).padStart(2,'0')}</span></td><th scope="row">${escapeHTML(m.name)}<span class="table-sub">${escapeHTML(m.protocol)}</span></th>${m.tasks.map(v=>`<td class="detail-col" ${details?'':'hidden'}>${v.toFixed(1)}</td>`).join('')}<td class="score">${m.mean.toFixed(1)}</td></tr>`).join('');$('#board-note').textContent=d.note;$('#table-toggle').setAttribute('aria-expanded',details);}
@@ -241,8 +241,7 @@ function applyRecordingLink() {
   const record = real || simulations.find(item => item.id === id);
   if (!record) return false;
   chooseSuite(real ? 'real' : record.suite);
-  chooseTask(record.task, record.platform);
-  chooseRecord(configRecords().indexOf(record));
+  chooseTask(record.task, record.platform, record.id);
   $('#rollouts').scrollIntoView();
   return true;
 }
@@ -456,13 +455,11 @@ function applyRecordingFraming(record) {
     });
   }, {threshold: .35});
 
-  let previewRun = 0;
-  let cancelPreviewLoads = [];
+  let galleryNear = false;
+  let previewsStarted = false;
 
   function stopPreviews() {
-    previewRun++;
-    cancelPreviewLoads.forEach(cancel => cancel());
-    cancelPreviewLoads = [];
+    previewsStarted = false;
     overview.querySelectorAll('video').forEach(video => {
       visibleMedia.unobserve(video);
       video.pause();
@@ -474,40 +471,28 @@ function applyRecordingFraming(record) {
   }
 
   function startPreviews() {
-    if (overview.hidden || document.hidden) return;
+    if (previewsStarted || !galleryNear || overview.hidden || document.hidden || reduceMotion) return;
+    previewsStarted = true;
     const videos = [...overview.querySelectorAll('video')];
     if (currentSuite !== 'real') {
       videos.forEach(video => visibleMedia.observe(video));
       return;
     }
-    if (reduceMotion) return;
-    const run = ++previewRun;
-    let next = 0;
-    function startNext() {
-      if (run !== previewRun || next >= videos.length) return;
-      const video = videos[next++];
-      let timer;
-      function cancel() {
-        clearTimeout(timer);
-        video.removeEventListener('loadeddata', advance);
-        video.removeEventListener('error', advance);
-      }
-      function advance() {
-        cancel();
-        startNext();
-      }
-      cancelPreviewLoads.push(cancel);
-      video.addEventListener('loadeddata', advance, {once: true});
-      video.addEventListener('error', advance, {once: true});
-      timer = setTimeout(advance, 2500);
+    // Each recording card loads only a short, muted preview.
+    videos.forEach(video => {
       video.src = video.dataset.source;
       video.play().catch(() => {});
-    }
-    for (let i = 0; i < 3; i++) startNext();
+    });
   }
 
+  const galleryVisibility = new IntersectionObserver(([entry]) => {
+    galleryNear = entry.isIntersecting;
+    if (galleryNear) startPreviews();
+    else stopPreviews();
+  }, {rootMargin: '180px'});
+  galleryVisibility.observe(overview);
+
   document.addEventListener('visibilitychange', () => {
-    if (overview.hidden) return;
     if (document.hidden) stopPreviews();
     else startPreviews();
   });
@@ -549,7 +534,7 @@ function applyRecordingFraming(record) {
       video.loop = true;
       video.playsInline = true;
       video.poster = record.poster;
-      video.dataset.source = recordingURL(record);
+      video.dataset.source = `media/previews/${encodeURIComponent(record.id)}.mp4`;
       video.dataset.bakedSpeed = 'true';
       video.preload = 'none';
       video.setAttribute('aria-label', record.task + ', ' + record.platform);
@@ -566,8 +551,7 @@ function applyRecordingFraming(record) {
         open.append(platform);
       }
       open.addEventListener('click', () => {
-        chooseTask(record.task, record.platform);
-        chooseRecord(configRecords().indexOf(record));
+        chooseTask(record.task, record.platform, record.id);
       });
       card.append(video, open);
       grid.append(card);
