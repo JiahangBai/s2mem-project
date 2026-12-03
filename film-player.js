@@ -11,9 +11,9 @@
   if (!video || !cinema || !qualitySelect || !qualityStatus || !dialog || !modalSlot) return;
 
   const sources = {
-    '480': 'media/v6/project-film-fast.mp4',
-    '720': 'media/v6/project-film-stream.mp4?v=paced-details-20261203',
-    '1080': 'media/v6/project-film-full.mp4?v=paced-details-20261203'
+    '480': 'media/v6/project-film-fast.mp4?v=method-focus-20261203',
+    '720': 'media/v6/project-film-stream.mp4?v=method-focus-20261203',
+    '1080': 'media/v6/project-film-full.mp4?v=method-focus-20261203'
   };
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const home = document.createComment('film player home');
@@ -21,7 +21,7 @@
   let selection = 'auto';
   let currentQuality = null;
   let nativeFullscreen = false;
-  let playingWanted = false;
+  let playingWanted = !reduceMotion.matches;
   let inView = false;
   let automaticPauses = 0;
   let generation = 0;

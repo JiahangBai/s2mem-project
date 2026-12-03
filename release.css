@@ -151,3 +151,9 @@
   rotate: 45deg;
 }
 #table-toggle[aria-expanded="true"] .breakdown-chevron { rotate: 225deg; }
+
+/* Preserve the camera framing while avoiding a per-frame SVG sharpen pass. */
+#gallery-panel { scroll-margin-top: 86px; }
+#gallery-panel[data-real=true] .recording-screen[data-framing=workspace] video {
+  filter: brightness(1.04) contrast(1.03);
+}

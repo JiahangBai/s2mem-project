@@ -534,7 +534,7 @@ function applyRecordingFraming(record) {
       video.loop = true;
       video.playsInline = true;
       video.poster = record.poster;
-      video.dataset.source = `media/previews/${encodeURIComponent(record.id)}.mp4`;
+      video.dataset.source = `media/previews/${encodeURIComponent(record.id)}.mp4${currentSuite === "real" ? "?v=motion-20261203" : ""}`;
       video.dataset.bakedSpeed = 'true';
       video.preload = 'none';
       video.setAttribute('aria-label', record.task + ', ' + record.platform);
@@ -552,6 +552,12 @@ function applyRecordingFraming(record) {
       }
       open.addEventListener('click', () => {
         chooseTask(record.task, record.platform, record.id);
+        const heading = document.getElementById('recording-title');
+        heading.focus({preventScroll: true});
+        const bounds = player.getBoundingClientRect();
+        if (bounds.bottom < 80 || bounds.top > innerHeight - 100) {
+          panel.scrollIntoView({block: 'start', behavior: reduceMotion ? 'instant' : 'smooth'});
+        }
       });
       card.append(video, open);
       grid.append(card);
