@@ -5,8 +5,8 @@
   .nav .nav-links {
     display:flex !important;
     flex-wrap:nowrap;
-    justify-content:center;
-    gap:clamp(18px, 6vw, 36px) !important;
+    justify-content:space-between;
+    gap:clamp(3px, 1.25vw, 9px) !important;
     min-width:0;
     max-width:100%;
     overflow-x:auto;
@@ -15,7 +15,7 @@
     scrollbar-width:thin;
     -webkit-overflow-scrolling:touch;
   }
-  .nav .nav-links a {
+  .nav .nav-links :is(a, .nav-pending) {
     display:block !important;
     flex:0 0 auto;
     padding:13px 1px;
@@ -23,6 +23,11 @@
     line-height:1.5;
     white-space:nowrap;
   }
+}
+
+@media (max-width:360px) {
+  .nav .nav-links { gap:2px !important; }
+  .nav .nav-links :is(a, .nav-pending) { padding-inline:0; }
 }
 
 /* Keep task names in view while comparing the columns on a narrow screen. */

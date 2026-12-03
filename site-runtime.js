@@ -254,7 +254,9 @@ function updateReadingPosition() {
   scrollQueued = false;
   const max = document.documentElement.scrollHeight - innerHeight;
   const readingLine = paperNav.getBoundingClientRect().bottom + innerHeight * .12;
-  const current = paperSections.findLast(section => section.target.getBoundingClientRect().top <= readingLine);
+  const atPageEnd = max > 0 && scrollY >= max - 2;
+  const current = atPageEnd ? paperSections.at(-1)
+    : paperSections.findLast(section => section.target.getBoundingClientRect().top <= readingLine);
   document.documentElement.style.setProperty('--scroll', (max > 0 ? Math.min(100, Math.max(0, 100 * scrollY / max)) : 0) + '%');
   if (current === currentSection) return;
   currentSection?.link.removeAttribute('aria-current');
@@ -360,6 +362,11 @@ function navigateResultPanels() {
   let id;
   try { id = decodeURIComponent(url.hash.slice(1)); } catch { return; }
   let target = id && document.getElementById(id);
+  if (id === 'analysis' && target) {
+    evidenceLab.open = true;
+    target.scrollIntoView();
+    return;
+  }
   const suite = ['real', 'rmbench', 'robotwin'].includes(id) ? id : null;
   const recording = !id || id === 'rollouts' ? url.searchParams.get('recording')
     : !target && id.startsWith('recording-') ? id.slice('recording-'.length) : null;
